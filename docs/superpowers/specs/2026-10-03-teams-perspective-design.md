@@ -35,7 +35,7 @@
 
 ### 3.1 資料表（Alembic migration `0006`）
 
-- 新 schema `league`，表 `league.roster`：`team`、`player_id`、`name`、`yahoo_positions`、`slot`、`is_mine`（boolean）、`updated_at`（timestamptz）。主鍵 `(player_id)`。
+- 新 schema `league`，表 `league.roster`：`team`、`player_id`、`name`、`yahoo_positions`、`slot`、`is_mine`（boolean）、`roster_order`（int，名單檔的列序，從 1 起算）、`updated_at`（timestamptz）。主鍵 `(player_id)`；API 依 `roster_order` 排序。
   - 每次 `moves.run` 在同一個 transaction 內整表刪除後重寫成 `rosters.csv` 現況。
 - `projection.moves_run` 加欄 `team`（text，NOT NULL）：這組建議的視角隊伍。既有資料以 `my_team` 回填。
   - `my_team` 維持原意（使用者的隊伍）。
