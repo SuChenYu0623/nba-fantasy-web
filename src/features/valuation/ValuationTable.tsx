@@ -22,7 +22,14 @@ const roundOrDash = (v: number | null) => (v === null ? "—" : Math.round(v));
 
 function leadingColumns(dollarsHeader: string) {
   return helper.columns([
-    helper.accessor("rank", { header: "排名" }),
+    helper.accessor("rank", { header: "整季排名" }),
+    // null（舊資料沒有每場價值）轉成 undefined，sortUndefined: "last" 讓它在升冪與降冪都排最後。
+    helper.accessor((r) => r.per_game_rank ?? undefined, {
+      id: "per_game_rank",
+      header: "每場排名",
+      sortUndefined: "last",
+      cell: (c) => c.getValue() ?? "—",
+    }),
     helper.accessor((r) => r.name ?? r.player_id, { id: "name", header: "球員", sortFn: textSort }),
     helper.accessor((r) => r.team ?? "", { id: "team", header: "隊", sortFn: textSort, cell: (c) => c.getValue() || "—" }),
     helper.accessor((r) => r.position ?? "", { id: "position", header: "位置", sortFn: textSort, cell: (c) => c.getValue() || "—" }),
