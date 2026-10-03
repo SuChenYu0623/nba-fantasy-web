@@ -1,9 +1,9 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { delay } from "msw";
 import { http, HttpResponse } from "msw/http";
 import { describe, expect, it } from "vitest";
-import { MATCHUP, MATCHUP_UNDECIDED } from "@/test/fixtures";
+import { MATCHUP, MATCHUP_UNDECIDED, VALUATIONS } from "@/test/fixtures";
 import { renderAt } from "@/test/render";
 import { API, server } from "@/test/server";
 
@@ -15,6 +15,9 @@ const summary = () => screen.findByRole("region", { name: "對戰摘要" });
 
 const rowTexts = (table: HTMLElement, index: number) =>
   within(within(table).getAllByRole("row")[index]).getAllByRole("cell").map((c) => c.textContent);
+
+// 每個日期欄（跳過「球員」「Yahoo 位置」）是否淡化。
+const dimmed = (cells: HTMLElement[]) => cells.slice(2).map((c) => c.classList.contains("opacity-50"));
 
 // Rival 視角：對手與雙方預期勝類數對調。
 const RIVAL = {
@@ -157,5 +160,85 @@ describe("MatchupPage", () => {
     const table = await screen.findByRole("table", { name: "類別" });
     expect(rowTexts(table, 1)).toEqual(["FG%", "47.8%", "48.1%", "—", "—", "—", ""]);
     expect(within(within(table).getAllByRole("row")[1]).getAllByRole("cell")[5].style.backgroundColor).toBe("");
+  });
+
+  it("lists each day's slot with 板凳 for bench and blanks for no game", async () => {
+    renderAt("/matchup");
+    const table = await screen.findByRole("table", { name: "每日先發" });
+    expect(within(table).getAllByRole("columnheader").map((h) => h.textContent)).toEqual([
+      "球員", "Yahoo 位置", "11/2（一）", "11/3（二）", "11/4（三）", "11/5（四）", "11/6（五）", "11/7（六）", "11/8（日）",
+    ]);
+    expect(rowTexts(table, 1)).toEqual(["Guard GuyBOS", "PG,SG", "PG", "", "PG", "G", "", "板凳", ""]);
+    expect(rowTexts(table, 2)).toEqual(["Nikola JokićDEN", "C", "C", "C", "", "C", "Util", "", ""]);
+    expect(rowTexts(table, 3)).toEqual(["Hurt GuyLAL", "SG", "", "", "", "", "", "", ""]);
+  });
+
+  it("dims the days before recommended_from", async () => {
+    renderAt("/matchup");
+    const table = await screen.findByRole("table", { name: "每日先發" });
+    const expected = [true, true, true, false, false, false, false];
+    expect(dimmed(within(table).getAllByRole("columnheader"))).toEqual(expected);
+    expect(dimmed(within(within(table).getAllByRole("row")[1]).getAllByRole("cell"))).toEqual(expected);
+  });
+
+  it("dims nothing without recommended_from", async () => {
+    withMatchup({ ...MATCHUP, lineup: { ...MATCHUP.lineup, recommended_from: null } });
+    renderAt("/matchup");
+    const table = await screen.findByRole("table", { name: "每日先發" });
+    expect(dimmed(within(table).getAllByRole("columnheader"))).toEqual(Array<boolean>(7).fill(false));
+  });
+
+  it("shows all 14 days of a two-week period", async () => {
+    const days = Array.from({ length: 14 }, (_, i) => new Date(Date.UTC(2026, 10, 30 + i)).toISOString().slice(0, 10));
+    withMatchup({
+      ...MATCHUP,
+      run: { ...MATCHUP.run, week: 7, week_start: days[0], week_end: days[13] },
+      lineup: {
+        days,
+        players: [{ ...MATCHUP.lineup.players[0], slots: { "2026-11-30": "PG", "2026-12-13": "BN" } }],
+        recommended_from: "2026-12-08",
+      },
+    });
+    renderAt("/matchup");
+    const s = await summary();
+    expect(within(s).getByText("第 7 週（2026-11-30 – 2026-12-13）")).toBeInTheDocument();
+    const table = screen.getByRole("table", { name: "每日先發" });
+    const headers = within(table).getAllByRole("columnheader");
+    expect(headers).toHaveLength(16);
+    expect(headers[2]).toHaveTextContent("11/30（一）");
+    expect(headers[15]).toHaveTextContent("12/13（日）");
+    expect(dimmed(headers)).toEqual([...Array<boolean>(8).fill(true), ...Array<boolean>(6).fill(false)]);
+    expect(rowTexts(table, 1)).toEqual(["Guard GuyBOS", "PG,SG", "PG", ...Array<string>(12).fill(""), "板凳"]);
+  });
+
+  it("clicking a player name opens the drawer", async () => {
+    const user = userEvent.setup();
+    renderAt("/matchup");
+    const table = await screen.findByRole("table", { name: "每日先發" });
+    await user.click(await within(table).findByRole("button", { name: "Nikola Jokić" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(await within(dialog).findByText("27.1")).toBeInTheDocument();
+  });
+
+  it("names are plain text until the valuation meta has loaded", async () => {
+    server.use(http.get(`${API}/api/valuations/meta`, async () => {
+      await delay(100);
+      return HttpResponse.json(VALUATIONS.meta);
+    }));
+    renderAt("/matchup");
+    const table = await screen.findByRole("table", { name: "每日先發" });
+    expect(within(table).getByText("Guard Guy")).toBeInTheDocument();
+    expect(within(table).queryByRole("button")).not.toBeInTheDocument();
+    expect(await within(table).findByRole("button", { name: "Guard Guy" })).toBeInTheDocument();
+  });
+
+  it("switching team closes the drawer", async () => {
+    const user = userEvent.setup();
+    renderAt("/matchup");
+    const table = await screen.findByRole("table", { name: "每日先發" });
+    await user.click(await within(table).findByRole("button", { name: "Nikola Jokić" }));
+    await screen.findByRole("dialog");
+    await user.selectOptions(screen.getByRole("combobox", { name: "隊伍" }), "Rival");
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   });
 });

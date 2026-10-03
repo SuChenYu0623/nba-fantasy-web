@@ -10,3 +10,14 @@ export function formatAmount(category: string, v: number | null): string {
   if (v === null) return "—";
   return PCT_CATEGORIES.has(category) ? formatPct(v) : formatStat(v);
 }
+
+const WEEKDAYS = "日一二三四五六";
+
+/** "2026-11-02" → "11/2（一）"。以 UTC 解析，避免本地時區把日期移一天。 */
+export function dayLabel(iso: string): string {
+  const d = new Date(`${iso}T00:00:00Z`);
+  return `${d.getUTCMonth() + 1}/${d.getUTCDate()}（${WEEKDAYS[d.getUTCDay()]}）`;
+}
+
+/** 當天沒比賽（或 IL）時 slots 沒有該日，留空；BN 顯示「板凳」；其他位置原樣。 */
+export const slotLabel = (slot: string | undefined) => (slot === undefined ? "" : slot === "BN" ? "板凳" : slot);
