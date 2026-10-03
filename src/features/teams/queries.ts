@@ -5,6 +5,7 @@ import type { components } from "@/api/schema";
 export type TeamSummary = components["schemas"]["TeamSummary"];
 export type TeamDetail = components["schemas"]["TeamDetail"];
 export type PerGame = components["schemas"]["PerGame"];
+export type TeamPlayer = components["schemas"]["TeamPlayer"];
 
 export function useTeams() {
   return useQuery<TeamSummary[], ApiError>({

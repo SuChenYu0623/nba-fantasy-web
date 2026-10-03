@@ -1,10 +1,11 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { delay } from "msw";
 import { http, HttpResponse } from "msw/http";
 import { describe, expect, it } from "vitest";
-import { TEAM, TEAMS } from "@/test/fixtures";
+import { DETAILS, TEAM, TEAMS, VALUATIONS } from "@/test/fixtures";
 import { renderAt } from "@/test/render";
-import { API, server, withInseason } from "@/test/server";
+import { API, server, viewOf, withInseason } from "@/test/server";
 
 const rowTexts = (table: string, index: number) =>
   within(within(screen.getByRole("table", { name: table })).getAllByRole("row")[index])
@@ -133,5 +134,99 @@ describe("TeamPage", () => {
     expect(await screen.findByRole("table", { name: "整隊" })).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/teams/Chris");
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("lists players with projection columns and two sum rows", async () => {
+    renderAt("/teams/Chris");
+    const table = await screen.findByRole("table", { name: "球員" });
+    expect(within(table).getAllByRole("columnheader").map((h) => h.textContent)).toEqual([
+      "位置", "球員", "NBA 隊", "Yahoo 位置", "PTS", "REB", "AST", "ST", "BLK", "TO", "3PTM", "FG%", "FT%", "3P%",
+      "DD機率", "每週場數", "整季排名", "每場排名", "金額",
+    ]);
+    expect(rowTexts("球員", 1)).toEqual([
+      "PG", "Guard Guy", "BOS", "PG,SG", "18.0", "3.0", "6.0", "1.0", "0.2", "2.0", "2.5", "42.9%", "—", "38.5%",
+      "5.0%", "3.3", "2", "1", "$20",
+    ]);
+    expect(rowTexts("球員", 2).slice(0, 2)).toEqual(["C", "Nikola Jokić"]);
+    expect(rowTexts("球員", 3)).toEqual(["BN", "999", "—", "SF", ...Array<string>(11).fill("—"), "—", "—", "—", "—"]);
+    expect(rowTexts("球員", 4).slice(-4)).toEqual(["0.5", "40", "—", "$5"]);
+    expect(rowTexts("球員", 5)).toEqual([
+      "場均加總", "45.1", "15.4", "15.8", "2.4", "1.0", "5.1", "3.7", "51.6%", "83.9%", "37.8%", "0.9", "", "", "", "",
+    ]);
+    expect(rowTexts("球員", 6)).toEqual([
+      "每週總量", "154.3", "53.3", "54.1", "8.2", "3.5", "17.5", "12.5", "51.8%", "84.2%", "37.9%", "3.0", "", "", "", "",
+    ]);
+  });
+
+  it("dims IL rows only", async () => {
+    renderAt("/teams/Chris");
+    await screen.findByRole("table", { name: "球員" });
+    expect(screen.getByText("Hurt Guy").closest("tr")).toHaveClass("opacity-50");
+    expect(screen.getByText("Guard Guy").closest("tr")).not.toHaveClass("opacity-50");
+  });
+
+  it("actual mode before the season hides the player table", async () => {
+    renderAt("/teams/Chris?mode=actual");
+    expect(await screen.findByText("開季後才有")).toBeInTheDocument();
+    expect(screen.queryByRole("table", { name: "球員" })).not.toBeInTheDocument();
+  });
+
+  it("actual mode lists actual per-game stats and games played", async () => {
+    withInseason();
+    renderAt("/teams/Chris?mode=actual");
+    const table = await screen.findByRole("table", { name: "球員" });
+    expect(within(table).getAllByRole("columnheader").map((h) => h.textContent)).toEqual([
+      "位置", "球員", "NBA 隊", "Yahoo 位置", "PTS", "REB", "AST", "ST", "BLK", "TO", "3PTM", "FG%", "FT%", "3P%",
+      "DD機率", "已出賽",
+    ]);
+    expect(rowTexts("球員", 1)).toEqual([
+      "PG", "Guard Guy", "BOS", "PG,SG", "20.5", "3.2", "5.5", "1.1", "0.3", "2.2", "2.8", "46.7%", "—", "40.0%",
+      "0.0%", "12",
+    ]);
+    expect(rowTexts("球員", 3)).toEqual(["BN", "999", "—", "SF", ...Array<string>(11).fill("—"), "0"]);
+    expect(rowTexts("球員", 5)).toEqual([
+      "場均加總", "45.5", "16.2", "15.5", "2.6", "1.2", "5.2", "3.8", "51.5%", "80.0%", "38.0%", "0.9", "",
+    ]);
+    expect(rowTexts("球員", 6).slice(0, 2)).toEqual(["每週總量", "160.0"]);
+  });
+
+  it("clicking a player name opens the drawer; players without projection are plain text", async () => {
+    const user = userEvent.setup();
+    renderAt("/teams/Chris");
+    const table = await screen.findByRole("table", { name: "球員" });
+    expect(within(table).queryByRole("button", { name: "999" })).not.toBeInTheDocument();
+    await user.click(await within(table).findByRole("button", { name: "Nikola Jokić" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(await within(dialog).findByText("27.1")).toBeInTheDocument();
+    expect(within(dialog).queryByText("估值走勢")).not.toBeInTheDocument();
+  });
+
+  it("drawer uses the team page's view", async () => {
+    withInseason();
+    const seen: (string | null)[] = [];
+    // 路徑寫死 jok：:playerId 會連 /api/valuations/meta 一起攔走。
+    server.use(http.get(`${API}/api/valuations/jok`, ({ request }) => {
+      seen.push(viewOf(request));
+      return HttpResponse.json(DETAILS.jok);
+    }));
+    const user = userEvent.setup();
+    renderAt("/teams/Chris");
+    const table = await screen.findByRole("table", { name: "球員" });
+    await user.click(await within(table).findByRole("button", { name: "Nikola Jokić" }));
+    const dialog = await screen.findByRole("dialog");
+    expect(await within(dialog).findByRole("figure", { name: "估值走勢圖" })).toBeInTheDocument();
+    expect(seen).toEqual(["inseason"]);
+  });
+
+  it("names are plain text until the valuation meta has loaded", async () => {
+    server.use(http.get(`${API}/api/valuations/meta`, async () => {
+      await delay(100);
+      return HttpResponse.json(VALUATIONS.meta);
+    }));
+    renderAt("/teams/Chris");
+    const table = await screen.findByRole("table", { name: "球員" });
+    expect(within(table).getByText("Guard Guy")).toBeInTheDocument();
+    expect(within(table).queryByRole("button")).not.toBeInTheDocument();
+    expect(await within(table).findByRole("button", { name: "Guard Guy" })).toBeInTheDocument();
   });
 });

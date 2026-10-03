@@ -3,6 +3,7 @@ import { renderHook, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw/http";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
+import { VALUATIONS } from "@/test/fixtures";
 import { API, server, viewOf } from "@/test/server";
 import { usePlayerDetail, usePlayerHistory, useValuationMeta, useValuations } from "./queries";
 
@@ -82,5 +83,17 @@ describe("queries", () => {
   it("does not fetch meta without a season", () => {
     const { result } = renderHook(() => useValuationMeta(undefined), { wrapper });
     expect(result.current.fetchStatus).toBe("idle");
+  });
+
+  it("loads the latest season's meta when enabled without a season", async () => {
+    const seen: (string | null)[] = [];
+    server.use(http.get(`${API}/api/valuations/meta`, ({ request }) => {
+      seen.push(new URL(request.url).searchParams.get("season"));
+      return HttpResponse.json({ ...VALUATIONS.meta });
+    }));
+    const { result } = renderHook(() => useValuationMeta(undefined, true), { wrapper });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data?.season).toBe(2027);
+    expect(seen).toEqual([null]);
   });
 });

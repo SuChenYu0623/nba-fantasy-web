@@ -1,7 +1,7 @@
 # 隊伍視角、隊伍頁與每場價值 — 設計文件
 
 - 日期：2026-10-03
-- 狀態：待審閱
+- 狀態：已實作
 - 範圍：三個 repo
   - `nba-fantasy-analysis`：名單寫進資料庫、12 隊交易建議、每場價值
   - `nba-fantasy-api`：隊伍相關 endpoint、`/api/moves` 加 `team`、估值加每場價值
