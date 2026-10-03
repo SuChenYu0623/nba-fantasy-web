@@ -21,7 +21,7 @@
 API 回應形狀以 API plan 為準：`/Users/admin/Desktop/workRepo2/nba-fantasy-api/docs/superpowers/plans/2026-10-04-weekly-matchup-api.md`（檔尾「完成後的回應形狀」）：
 - `GET /api/matchup?season=&team=` → `Matchup`：`{run: MatchupRun, opponent: string | null, expected_wins: number | null, opponent_expected_wins: number | null, categories: MatchupCategory[], lineup: MatchupLineup, streams: MatchupStream[], pairs: MatchupPair[]}`。
 - `MatchupRun`：`{season, week, week_start, week_end, run_at, as_of, source, my_team, team, variance_scale, rosters_dirty}`（日期為 ISO 字串）。
-- `MatchupCategory`：`{category, mine: MatchupSide, opponent: MatchupSide | null, win_prob: number | null, label: "穩贏" | "必輸" | "關鍵" | null}`；固定 11 筆，順序 fg_pct ft_pct tpm tp_pct pts reb ast stl blk tov dd。`MatchupSide`：`{actual: number | null, projected: number | null}`，**顯示值**：計數類為總量、命中率類為百分比數值（API 文件 §4.10 範例 `47.8`），沒有出手為 null。
+- `MatchupCategory`：`{category, mine: MatchupSide, opponent: MatchupSide | null, win_prob: number | null, label: "穩贏" | "必輸" | "關鍵" | null}`；固定 11 筆，順序 fg_pct ft_pct tpm tp_pct pts reb ast stl blk tov dd。`MatchupSide`：`{actual: number | null, projected: number | null}`，**分析端的值原樣**：計數類為總量、命中率類（fg_pct、ft_pct、tp_pct）為 0–1 的比例（例如 `0.478`；API 原樣轉出分析端的值），沒有出手為 null。
 - `MatchupLineup`：`{days: string[], players: LineupPlayer[], recommended_from: string | null}`；`LineupPlayer`：`{player: PlayerRef, yahoo_positions, slots: {[date]: slot}}`，slot 為 `PG SG G SF PF F C Util BN`；當天沒比賽（或 IL）的日子不在 `slots`。
 - `MatchupStream`：`{rank, add: PlayerRef, drop: PlayerRef, add_games: integer, delta, gain_cat | null, loss_cat | null}`；`MatchupPair`：`{team_a, team_b, expected_wins_a, expected_wins_b}`。
 - 錯誤：404／503 為 `ErrorDetail {detail}`；該季沒有 run → `no matchup for season 2027; run nba-analysis matchup --season 2027`；隊名不在該次執行 → `team <名稱> not found`；`team` 空字串同省略。
@@ -33,13 +33,13 @@ API 回應形狀以 API plan 為準：`/Users/admin/Desktop/workRepo2/nba-fantas
 
 ### 已決定的模糊點
 
-1. 命中率類（FG% FT% 3P%）的 `actual`／`projected` 視為 API 已換算好的百分比數值，顯示 `47.8%`（`toFixed(1)` 加 `%`）；計數類（含 TO、DD）用 `formatStat`（小數 1 位）；null 顯示「—」。TO 只顯示數字，不反向。
-2. 預期勝類數顯示小數 1 位（spec 範例 `6.4 : 4.6`），我方在前、對手在後；本週對戰總覽同格式。
+1. 命中率類（FG% FT% 3P%）的 `actual`／`projected` 為 0–1 的比例（使用者決定 2026-10-04，API 不換算），用既有的 `formatPct`（`@/features/valuation/format`，乘 100、小數 1 位）顯示，例如 `0.478` → `47.8%`；不另寫 `toFixed` 加 `%` 的邏輯；計數類（含 TO、DD）用 `formatStat`（小數 1 位）；null 顯示「—」。TO 只顯示數字，不反向。
+2. 預期勝類數顯示小數 1 位（spec 範例 `6.4 : 4.6`），我方在前、對手在後；本週對戰總覽同格式。數值照 API 回應顯示：API 以 `opponent_expected_wins` ＝ 11 − `expected_wins` 計算（`pairs` 以 `team_a` 視角、`expected_wins_b` ＝ 11 − `expected_wins_a`），所以每組兩數相加為 11，網頁不自行運算。
 3. 頁首只放 spec §6.3 列出的項目：「第 N 週（YYYY-MM-DD – YYYY-MM-DD）」、「計算 〈本地時間〉」（`toLocaleString()`，同交易建議頁）、「對手 〈隊名〉」、預期勝類數、`rosters_dirty` 黃色提示。不顯示來源、k、「建議可能過時」。
 4. 對手未定（`opponent` 為 null）：頁首以「季後賽對手未定」取代對手與預期勝類數；類別表對手兩欄與勝率顯示「—」、勝率不上色；streaming 依回應（API 回 `[]` → 「沒有建議」）；本週對戰總覽照回應顯示。
 5. 類別表的「標籤」欄：`label` 為 null 時留空（不是「—」，避免與「沒有資料」混淆）。
 6. 每日先發：表頭日期為 `11/2（一）`（以 UTC 解析 ISO 日期，不受時區影響）；`BN` 顯示「板凳」，其他位置原樣（`Util` 不翻譯）；當天沒比賽留空；IL 或沒有任何比賽的球員整列留空。淡化 = `opacity-50`，表頭與該欄每格都套用。
-7. `recommended_from` 為 null（他隊視角、對手未定、或本週已無可建議的日子）時**不淡化任何欄**（見「待使用者確認」1）。
+7. `recommended_from` 為 null（對手未定、或本週已無可建議的日子）時**不淡化任何欄**（使用者決定 2026-10-04）。分析端對每個有對手的隊都標示建議，所以看他隊時 `recommended_from` 也有值、照樣淡化。
 8. 點名字開面板沿用 `PlayerName`：`name` 為 null（API 查不到 `dim_player`）或 meta 尚未載入時是純文字；季別取 `run.season`，檢視取 `GET /api/valuations/meta` 對該季的預設（同交易建議頁）。有名字但沒有估值的球員，面板顯示 API 的 404 `detail`（同交易建議頁）。
 9. 「每週簽約上限 5 次」一律顯示在 streaming 區塊下方（含「沒有建議」時）。
 10. 本週對戰總覽兩欄「對戰」（`A vs B`）與「預期勝類數」（`a : b`），依 API 順序；`pairs` 為空時顯示「沒有已確定的對戰」。不特別標示目前視角那一組。
@@ -81,14 +81,14 @@ API 回應形狀以 API plan 為準：`/Users/admin/Desktop/workRepo2/nba-fantas
 2. **14 天的聯盟週**（第 7、17 週）
    - 預期：16 欄（球員、Yahoo 位置＋14 天），表頭 `11/30（一）`…`12/13（日）` 不重複；跨到第二週的日子照樣淡化／不淡化；頁首「第 7 週（2026-11-30 – 2026-12-13）」。
    - 測試：Task 4 `shows all 14 days of a two-week period`。
-3. **`recommended_from` 為 null**（他隊視角、本週最後一天）
+3. **`recommended_from` 為 null**（對手未定、本週最後一天）
    - 預期：不淡化任何欄，也不報錯。
    - 測試：Task 4 `dims nothing without recommended_from`。
 4. **隊名含空白與中文、打錯或空字串出現在 `?team=`**
    - 預期：`?team=IU%20信徒` 原樣送到 API 並選中該隊；`?team=` 視同省略；不存在的隊顯示 API `detail`，選任一隊可恢復。
    - 測試：Task 1 `passes the team name to the API`；Task 2 `keeps the team from the URL`、`an empty team param falls back to my team`、`unknown team shows the API detail and the select recovers`。
 5. **命中率類沒有出手（`actual` 為 null）與百分比刻度**
-   - 預期：該格「—」；有值時顯示 `47.8%`，不是 `4780.0%` 或 `0.5%`。
+   - 預期：該格「—」；有值（0–1 的比例，例如 `0.478`）時顯示 `47.8%`，不是 `0.5%` 或 `4780.0%`。
    - 測試：Task 3 `format.test.ts` 的 `formats percent categories as percentages and counts as totals`、`MatchupPage.test.tsx` 的 `lists 11 categories with amounts, win rates and labels`（FT% 我方目前為「—」）。
 
 ---
@@ -276,7 +276,8 @@ const cat = (category: string, mine: Side, opponent: Side, win_prob: number, lab
   ({ category, mine: side(mine), opponent: side(opponent), win_prob, label });
 
 // 第 3 週（7 天），as_of 11-04，我方建議從 11-05 起。win_prob 總和 6.4（= expected_wins）。
-// 命中率類的 actual／projected 是百分比數值（47.8 表示 47.8%）；FT% 我方目前沒有出手（null）。
+// 命中率類的 actual／projected 是 0–1 的比例（0.478 表示 47.8%）；FT% 我方目前沒有出手（null）。
+// expected_wins 與 opponent_expected_wins 相加為 11（API 以 11 − expected_wins 計算）。
 export const MATCHUP: Matchup = {
   run: {
     season: 2027, week: 3, week_start: "2026-11-02", week_end: "2026-11-08",
@@ -287,10 +288,10 @@ export const MATCHUP: Matchup = {
   expected_wins: 6.4,
   opponent_expected_wins: 4.6,
   categories: [
-    cat("fg_pct", [47.8, 48.1], [45.2, 46.0], 0.71, null),
-    cat("ft_pct", [null, 80.0], [75.0, 77.5], 0.62, "關鍵"),
+    cat("fg_pct", [0.478, 0.481], [0.452, 0.46], 0.71, null),
+    cat("ft_pct", [null, 0.8], [0.75, 0.775], 0.62, "關鍵"),
     cat("tpm", [20, 51.5], [18, 44.0], 0.66, "關鍵"),
-    cat("tp_pct", [36.1, 37.0], [35.0, 36.2], 0.55, "關鍵"),
+    cat("tp_pct", [0.361, 0.37], [0.35, 0.362], 0.55, "關鍵"),
     cat("pts", [312, 801.5], [280, 690.2], 0.93, "穩贏"),
     cat("reb", [120, 300.2], [150, 350.0], 0.05, "必輸"),
     cat("ast", [70, 180.3], [60, 170.1], 0.68, "關鍵"),
@@ -789,8 +790,8 @@ describe("matchup format", () => {
   });
 
   it("formats percent categories as percentages and counts as totals", () => {
-    expect(formatAmount("fg_pct", 47.8)).toBe("47.8%");
-    expect(formatAmount("tp_pct", 36)).toBe("36.0%");
+    expect(formatAmount("fg_pct", 0.478)).toBe("47.8%");
+    expect(formatAmount("tp_pct", 0.36)).toBe("36.0%");
     expect(formatAmount("pts", 312)).toBe("312.0");
     expect(formatAmount("tov", 75.24)).toBe("75.2");
     expect(formatAmount("ft_pct", null)).toBe("—");
@@ -850,17 +851,17 @@ Expected: FAIL。`formatAmount` 不存在；找不到表格「類別」。
 `src/features/matchup/format.ts` 整檔替換為：
 
 ```ts
-import { formatStat } from "@/features/valuation/format";
+import { formatPct, formatStat } from "@/features/valuation/format";
 
 /** 預期勝類數（spec 範例 6.4 : 4.6）；對手未定為 null。 */
 export const formatWins = (w: number | null) => (w === null ? "—" : w.toFixed(1));
 
 const PCT_CATEGORIES = new Set(["fg_pct", "ft_pct", "tp_pct"]);
 
-/** 類別數量：命中率類 API 已是百分比數值（47.8 → "47.8%"），計數類為總量；null（沒有出手）為「—」。 */
+/** 類別數量：命中率類是 0–1 的比例（0.478 → "47.8%"，用 formatPct），計數類為總量；null（沒有出手）為「—」。 */
 export function formatAmount(category: string, v: number | null): string {
   if (v === null) return "—";
-  return PCT_CATEGORIES.has(category) ? `${v.toFixed(1)}%` : formatStat(v);
+  return PCT_CATEGORIES.has(category) ? formatPct(v) : formatStat(v);
 }
 ```
 
@@ -1143,17 +1144,17 @@ Expected: FAIL。`dayLabel`、`slotLabel` 不存在；找不到表格「每日�
 `src/features/matchup/format.ts` 整檔替換為：
 
 ```ts
-import { formatStat } from "@/features/valuation/format";
+import { formatPct, formatStat } from "@/features/valuation/format";
 
 /** 預期勝類數（spec 範例 6.4 : 4.6）；對手未定為 null。 */
 export const formatWins = (w: number | null) => (w === null ? "—" : w.toFixed(1));
 
 const PCT_CATEGORIES = new Set(["fg_pct", "ft_pct", "tp_pct"]);
 
-/** 類別數量：命中率類 API 已是百分比數值（47.8 → "47.8%"），計數類為總量；null（沒有出手）為「—」。 */
+/** 類別數量：命中率類是 0–1 的比例（0.478 → "47.8%"，用 formatPct），計數類為總量；null（沒有出手）為「—」。 */
 export function formatAmount(category: string, v: number | null): string {
   if (v === null) return "—";
-  return PCT_CATEGORIES.has(category) ? `${v.toFixed(1)}%` : formatStat(v);
+  return PCT_CATEGORIES.has(category) ? formatPct(v) : formatStat(v);
 }
 
 const WEEKDAYS = "日一二三四五六";
@@ -1571,12 +1572,11 @@ EOF
 
 ---
 
-## 待使用者確認
+## 已確認的決策（2026-10-04）
 
-以下是 spec／API plan 沒寫死、本計畫先採最小選擇的需求層級問題；執行前請確認或改向：
-
-1. **`recommended_from` 為 null 時不淡化任何欄**。spec 只說「`recommended_from` 之前的欄位淡化」。為 null 的情況：看他隊、季後賽對手未定、或 `as_of` 已是本週最後一天。後果：看他隊時已打完的日子不會淡化。替代方案：改以 `run.as_of`（含當天）判斷淡化，與是否有建議無關。
-2. **命中率類數值刻度**：本計畫依 API 文件 §4.10 範例（`47.8`）把 `actual`／`projected` 當作 0–100 的百分比數值，直接加 `%`。分析端 plan 尚未寫；若分析端寫入 0–1 的比例，API 會原樣轉出，網頁會顯示 `0.5%`。請在分析端 plan 中明確寫入「×100」，或改由網頁換算。
-3. **D spec 的狀態欄**：spec 在 `nba-fantasy-analysis` repo（目前「設計中」），本 branch 無法在同一個 commit 更新。本計畫只更新本 repo 的 README（加 spec 連結與頁面列）與 `valuation-page-design.md`。建議三個 repo 都 merge 後，在分析端 repo 把狀態改為「已實作」。
-4. **「每週簽約上限 5 次」在沒有建議時也顯示**（包含季後賽對手未定）。替代方案：只在有建議時顯示。
-5. **本週對戰總覽為空時的文字「沒有已確定的對戰」**（spec 沒寫）；也不特別標示目前視角那一組。
+1. **`recommended_from` 為 null 時不淡化任何欄**（對手未定、或本週已無可建議的日子）。分析端對每個有對手的隊都標示建議，所以看他隊時 `recommended_from` 也有值、照樣淡化。
+2. **命中率類數值**：`actual`／`projected` 的 fg_pct、ft_pct、tp_pct 為 0–1 的比例，API 原樣轉出，網頁以既有的 `formatPct`（`@/features/valuation/format`）格式化；不另寫換算邏輯。
+3. **預期勝類數**：數值照 API 顯示；API 以 `opponent_expected_wins` ＝ 11 − `expected_wins`、`pairs` 以 `team_a` 視角（`expected_wins_b` ＝ 11 − `expected_wins_a`）計算，網頁不自行運算。
+4. **「每週簽約上限 5 次」一律顯示**（含沒有建議、對手未定）。
+5. **本週對戰總覽為空時顯示「沒有已確定的對戰」**；不特別標示目前視角那一組。
+6. **D spec 狀態**：三個 repo 都 merge 後，在分析端 repo 把 spec 狀態改為「已實作」；本 branch 只更新本 repo 的 README 與 `valuation-page-design.md`。
