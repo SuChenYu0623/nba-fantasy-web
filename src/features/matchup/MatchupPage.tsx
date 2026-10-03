@@ -7,7 +7,9 @@ import { useValuationMeta } from "@/features/valuation/queries";
 import { CategoryTable } from "./CategoryTable";
 import { LineupTable } from "./LineupTable";
 import { MatchupHeader } from "./MatchupHeader";
+import { PairsTable } from "./PairsTable";
 import { useMatchup } from "./queries";
+import { StreamTable } from "./StreamTable";
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -55,6 +57,14 @@ export function MatchupPage() {
           </Section>
           <Section title="每日先發">
             <LineupTable lineup={data.lineup} onSelect={onSelect} />
+          </Section>
+          <Section title="Streaming 建議">
+            <StreamTable rows={data.streams} onSelect={onSelect} />
+            {/* 本週已用次數無從得知（spec §4.4），只提示上限。 */}
+            <p className="text-xs text-muted-foreground">每週簽約上限 5 次</p>
+          </Section>
+          <Section title="本週對戰總覽">
+            <PairsTable pairs={data.pairs} />
           </Section>
         </>
       )}

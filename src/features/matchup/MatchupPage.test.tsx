@@ -241,4 +241,51 @@ describe("MatchupPage", () => {
     await user.selectOptions(screen.getByRole("combobox", { name: "隊伍" }), "Rival");
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   });
+
+  it("lists streaming suggestions with the weekly add limit", async () => {
+    renderAt("/matchup");
+    const table = await screen.findByRole("table", { name: "Streaming 建議" });
+    expect(within(table).getAllByRole("columnheader").map((h) => h.textContent))
+      .toEqual(["簽", "丟", "剩餘場數", "ΔE", "改善最多", "變差最多"]);
+    expect(rowTexts(table, 1)).toEqual(["Free Agent", "999", "3", "+0.42", "BLK", "TO"]);
+    expect(within(table).queryByRole("button", { name: "999" })).not.toBeInTheDocument();
+    expect(await within(table).findByRole("button", { name: "Free Agent" })).toBeInTheDocument();
+    expect(screen.getByText("每週簽約上限 5 次")).toBeInTheDocument();
+  });
+
+  it("empty streams show 沒有建議 and keep the add limit note", async () => {
+    withMatchup({ ...MATCHUP, streams: [] });
+    renderAt("/matchup");
+    expect(await screen.findByText("沒有建議")).toBeInTheDocument();
+    expect(screen.queryByRole("table", { name: "Streaming 建議" })).not.toBeInTheDocument();
+    expect(screen.getByText("每週簽約上限 5 次")).toBeInTheDocument();
+  });
+
+  it("lists this week's pairs with both expected wins", async () => {
+    renderAt("/matchup");
+    const table = await screen.findByRole("table", { name: "本週對戰總覽" });
+    expect(within(table).getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["對戰", "預期勝類數"]);
+    expect(rowTexts(table, 1)).toEqual(["Chris vs Rival", "6.4 : 4.6"]);
+    expect(rowTexts(table, 2)).toEqual(["IU 信徒 vs Bench Mob", "5.9 : 5.1"]);
+  });
+
+  it("playoff opponent undecided still shows the lineup and the pairs as returned", async () => {
+    withMatchup(MATCHUP_UNDECIDED);
+    renderAt("/matchup");
+    const s = await summary();
+    expect(within(s).getByText("季後賽對手未定")).toBeInTheDocument();
+    expect(screen.getByRole("table", { name: "類別" })).toBeInTheDocument();
+    expect(screen.getByRole("table", { name: "每日先發" })).toBeInTheDocument();
+    expect(screen.getByText("沒有建議")).toBeInTheDocument();
+    const pairs = screen.getByRole("table", { name: "本週對戰總覽" });
+    expect(within(pairs).getAllByRole("row")).toHaveLength(2);
+    expect(rowTexts(pairs, 1)).toEqual(["IU 信徒 vs Bench Mob", "5.9 : 5.1"]);
+  });
+
+  it("empty pairs show 沒有已確定的對戰", async () => {
+    withMatchup({ ...MATCHUP_UNDECIDED, pairs: [] });
+    renderAt("/matchup");
+    expect(await screen.findByText("沒有已確定的對戰")).toBeInTheDocument();
+    expect(screen.queryByRole("table", { name: "本週對戰總覽" })).not.toBeInTheDocument();
+  });
 });
