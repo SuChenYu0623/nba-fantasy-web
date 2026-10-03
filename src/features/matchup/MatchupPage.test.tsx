@@ -13,6 +13,9 @@ const teamParam = (request: Request) => new URL(request.url).searchParams.get("t
 
 const summary = () => screen.findByRole("region", { name: "對戰摘要" });
 
+const rowTexts = (table: HTMLElement, index: number) =>
+  within(within(table).getAllByRole("row")[index]).getAllByRole("cell").map((c) => c.textContent);
+
 // Rival 視角：對手與雙方預期勝類數對調。
 const RIVAL = {
   ...MATCHUP, run: { ...MATCHUP.run, team: "Rival" }, opponent: "Chris", expected_wins: 4.6, opponent_expected_wins: 6.4,
@@ -124,5 +127,35 @@ describe("MatchupPage", () => {
     await user.selectOptions(select, "Chris");
     expect(await summary()).toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("lists 11 categories with amounts, win rates and labels", async () => {
+    renderAt("/matchup");
+    const table = await screen.findByRole("table", { name: "類別" });
+    expect(within(table).getAllByRole("columnheader").map((h) => h.textContent))
+      .toEqual(["類別", "我方目前", "我方預估", "對手目前", "對手預估", "勝率", "標籤"]);
+    expect(within(table).getAllByRole("row").slice(1).map((r) => within(r).getAllByRole("cell")[0].textContent))
+      .toEqual(["FG%", "FT%", "3PTM", "3P%", "PTS", "REB", "AST", "ST", "BLK", "TO", "DD"]);
+    expect(rowTexts(table, 1)).toEqual(["FG%", "47.8%", "48.1%", "45.2%", "46.0%", "71.0%", ""]);
+    expect(rowTexts(table, 2)).toEqual(["FT%", "—", "80.0%", "75.0%", "77.5%", "62.0%", "關鍵"]);
+    expect(rowTexts(table, 5)).toEqual(["PTS", "312.0", "801.5", "280.0", "690.2", "93.0%", "穩贏"]);
+    expect(rowTexts(table, 6)).toEqual(["REB", "120.0", "300.2", "150.0", "350.0", "5.0%", "必輸"]);
+    expect(rowTexts(table, 10)).toEqual(["TO", "30.0", "75.2", "35.0", "80.1", "75.0%", ""]);
+  });
+
+  it("colors win rates like the moves page", async () => {
+    renderAt("/matchup");
+    const table = await screen.findByRole("table", { name: "類別" });
+    const rate = (index: number) => within(within(table).getAllByRole("row")[index]).getAllByRole("cell")[5];
+    expect(rate(5)).toHaveStyle({ backgroundColor: "rgba(22, 163, 74, 0.6)" }); // PTS 0.93
+    expect(rate(6)).toHaveStyle({ backgroundColor: "rgba(220, 38, 38, 0.6)" }); // REB 0.05
+  });
+
+  it("undecided opponent shows dashes without colors", async () => {
+    withMatchup(MATCHUP_UNDECIDED);
+    renderAt("/matchup");
+    const table = await screen.findByRole("table", { name: "類別" });
+    expect(rowTexts(table, 1)).toEqual(["FG%", "47.8%", "48.1%", "—", "—", "—", ""]);
+    expect(within(within(table).getAllByRole("row")[1]).getAllByRole("cell")[5].style.backgroundColor).toBe("");
   });
 });

@@ -1,8 +1,19 @@
+import type { ReactNode } from "react";
 import { useSearchParams } from "react-router";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TeamSelect } from "@/features/teams/TeamSelect";
+import { CategoryTable } from "./CategoryTable";
 import { MatchupHeader } from "./MatchupHeader";
 import { useMatchup } from "./queries";
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="space-y-2">
+      <h2 className="font-semibold">{title}</h2>
+      {children}
+    </section>
+  );
+}
 
 export function MatchupPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -25,7 +36,12 @@ export function MatchupPage() {
           {Array.from({ length: 8 }, (_, i) => <Skeleton key={i} className="h-6 w-full" />)}
         </div>
       ) : (
-        <MatchupHeader matchup={data} />
+        <>
+          <MatchupHeader matchup={data} />
+          <Section title="類別">
+            <CategoryTable rows={data.categories} />
+          </Section>
+        </>
       )}
     </div>
   );
