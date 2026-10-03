@@ -6,9 +6,10 @@ export type Moves = components["schemas"]["Moves"];
 export type PlayerRef = components["schemas"]["PlayerRef"];
 export type TradeMove = components["schemas"]["TradeMove"];
 
-export function useMoves() {
+/** team 省略時 API 回我的隊（my_team）。 */
+export function useMoves(team?: string) {
   return useQuery<Moves, ApiError>({
-    queryKey: ["moves"],
-    queryFn: () => unwrap(() => api.GET("/api/moves")),
+    queryKey: ["moves", team ?? null],
+    queryFn: () => unwrap(() => api.GET("/api/moves", { params: { query: { team } } })),
   });
 }

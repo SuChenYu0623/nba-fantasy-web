@@ -58,7 +58,8 @@
 
 | 欄位 | 來源 | 顯示 |
 |---|---|---|
-| 排名 | `rank` | 整數 |
+| 整季排名 | `rank` | 整數 |
+| 每場排名 | `per_game_rank` | 整數（所有球員出賽場數視為相同的排名）；`null`（舊資料）顯示「—」，排序時不論升降冪都排最後 |
 | 球員 | `name` | 文字 |
 | 隊 | `team` | 縮寫；`null` 顯示「—」 |
 | 位置 | `position` | G／F／C；`null` 顯示「—」 |
@@ -83,13 +84,13 @@
 
 點擊表格列從右側滑出，呼叫 `GET /api/valuations/{player_id}`：
 
-- 標頭：名字、隊、位置、金額、排名。
+- 標頭：名字、隊、位置、整季排名、金額。
 - 預測：上場時間、出賽場數（含人工調整標記）。
 - 每場數據：PTS、REB、AST、ST、BLK、TO、3PTM；FG（投進／出手／命中率）、FT（同）、3P（同）；DD 機率（百分比）。命中率為 `null` 時顯示「—」。
 - 11 類分數（同表格配色）。
 - 可用關閉按鈕或 Esc 關閉；面板開啟時表格仍可捲動、點擊其他列會切換內容。
 - 季中模式：「預測」顯示「剩餘 N 場」，並加估值走勢圖（`GET /api/valuations/{player_id}/history`）；快照少於 2 天時顯示「資料累積中」。見 `2026-10-03-inseason-moves-web-design.md` §5.1。
-- 交易建議頁點球員名字也開同一個面板（`PlayerDrawer` 重用），檢視取該季的預設（有快照為季中）。
+- 交易建議頁、隊伍頁點球員名字也開同一個面板（`PlayerDrawer` 重用）。交易建議頁的檢視取該季的預設（有快照為季中）；隊伍頁取隊伍頁回應的 `view`，季別取 `GET /api/valuations/meta`（最新季）。
 
 ### 4.5 狀態
 
@@ -128,6 +129,7 @@ nba-fantasy-web/
 ```
 
 - `src/features/moves/`：交易建議頁（`/moves`）；詳細面板重用 `features/valuation/PlayerDrawer.tsx`。
+- `src/features/teams/`：隊伍頁（`/teams/:team`，`/teams` 導向我的隊）與隊伍下拉選單 `TeamSelect`（`GET /api/teams`，交易建議頁共用）。
 - `pnpm gen:api`：`openapi-typescript http://127.0.0.1:58000/openapi.json -o src/api/schema.d.ts`（API 需先啟動）。
 
 ## 6. 測試

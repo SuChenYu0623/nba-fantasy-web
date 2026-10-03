@@ -8,7 +8,7 @@ import { renderAt } from "@/test/render";
 import { API, server, viewOf, withInseason } from "@/test/server";
 
 const bodyNames = () =>
-  within(screen.getByTestId("valuation-body")).getAllByRole("row").map((r) => within(r).getAllByRole("cell")[1].textContent);
+  within(screen.getByTestId("valuation-body")).getAllByRole("row").map((r) => within(r).getAllByRole("cell")[2].textContent);
 
 describe("ValuationPage", () => {
   it("shows the meta bar and rows sorted by dollars", async () => {
@@ -24,6 +24,31 @@ describe("ValuationPage", () => {
     renderAt("/valuations");
     const row = (await screen.findByText("Free Agent")).closest("tr")!;
     expect(within(row).getAllByText("—").length).toBeGreaterThanOrEqual(2);
+  });
+
+  it("shows per-game rank next to the season rank with dash for null", async () => {
+    renderAt("/valuations");
+    await screen.findByText("Nikola Jokić");
+    expect(screen.getAllByRole("columnheader").slice(0, 3).map((h) => h.textContent))
+      .toEqual(["整季排名", "每場排名", "球員"]);
+    const cells = (name: string) =>
+      within(screen.getByText(name).closest("tr")!).getAllByRole("cell").slice(0, 2).map((c) => c.textContent);
+    expect(cells("Free Agent")).toEqual(["3", "—"]);
+    expect(cells("Guard Guy")).toEqual(["2", "1"]);
+  });
+
+  it("sorts by per-game rank with nulls last in both directions", async () => {
+    const user = userEvent.setup();
+    renderAt("/valuations");
+    await screen.findByText("Nikola Jokić");
+    const header = screen.getByRole("columnheader", { name: /每場排名/ });
+    await user.click(within(header).getByRole("button"));
+    if (header.getAttribute("aria-sort") !== "ascending") await user.click(within(header).getByRole("button"));
+    expect(header).toHaveAttribute("aria-sort", "ascending");
+    expect(bodyNames()).toEqual(["Guard Guy", "Nikola Jokić", "Free Agent"]);
+    await user.click(within(header).getByRole("button"));
+    expect(header).toHaveAttribute("aria-sort", "descending");
+    expect(bodyNames()).toEqual(["Nikola Jokić", "Guard Guy", "Free Agent"]);
   });
 
   it("sorts by a clicked column", async () => {

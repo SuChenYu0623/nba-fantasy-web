@@ -2,10 +2,11 @@ import { CATEGORY_LABELS, formatPct } from "@/features/valuation/format";
 import { rateBackground } from "./format";
 import type { Moves } from "./queries";
 
-export function MyTeamCard({ run }: { run: Moves["run"] }) {
+export function TeamStrengthCard({ run }: { run: Moves["run"] }) {
+  const title = `${run.team}戰力`;
   return (
-    <section aria-label="我隊戰力" className="space-y-2">
-      <h2 className="font-semibold">我隊戰力（{run.my_team}）</h2>
+    <section aria-label={title} className="space-y-2">
+      <h2 className="font-semibold">{title}</h2>
       <p>
         <span className="text-4xl font-semibold tabular-nums">{run.expected_wins.toFixed(2)}</span>
         <span className="text-muted-foreground"> / 11 每週預期勝類數</span>

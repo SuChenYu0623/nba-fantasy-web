@@ -101,9 +101,49 @@ export interface paths {
         };
         /**
          * Moves
-         * @description 該季最新一次 moves_run 的完整結果；球員 ID 展開為 {player_id, name, nba_team}（spec §4）。
+         * @description 該季該隊最新一次 moves_run 的完整結果；team 省略時為 my_team。球員 ID 展開為 {player_id, name, nba_team}（spec §4）。
          */
         get: operations["moves_api_moves_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Teams
+         * @description 聯盟各隊，依名單首次出現順序；expected_wins 取該隊該季最新 moves_run，沒有則 null（spec §4）。
+         */
+        get: operations["teams_api_teams_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/teams/{team}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Team Detail
+         * @description 隊伍頁（spec §4.1）：球員依 slot 順序、同 slot 依名單檔順序；加總只計非 IL。
+         */
+        get: operations["team_detail_api_teams__team__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -116,6 +156,19 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** ActualStats */
+        ActualStats: {
+            /** Games */
+            games: number;
+            per_game: components["schemas"]["PerGame"] | null;
+        };
+        /** ActualTotals */
+        ActualTotals: {
+            per_game: components["schemas"]["PerGame"];
+            weekly: components["schemas"]["PerGame"];
+            /** Weeks */
+            weeks: number;
+        };
         /** Categories */
         Categories: {
             /** Fg Pct */
@@ -213,6 +266,8 @@ export interface components {
         /** Moves */
         Moves: {
             run: components["schemas"]["MovesRun"];
+            /** Teams */
+            teams: string[];
             /** Waiver */
             waiver: components["schemas"]["WaiverMove"][];
             trades: components["schemas"]["Trades"];
@@ -234,6 +289,8 @@ export interface components {
             as_of: string | null;
             /** My Team */
             my_team: string;
+            /** Team */
+            team: string;
             /** Variance Scale */
             variance_scale: number;
             /** Expected Wins */
@@ -307,6 +364,10 @@ export interface components {
             dollars: number;
             /** Total */
             total: number;
+            /** Per Game Total */
+            per_game_total: number | null;
+            /** Per Game Rank */
+            per_game_rank: number | null;
             categories: components["schemas"]["Categories"];
             /** Minutes */
             minutes: number | null;
@@ -328,6 +389,66 @@ export interface components {
             /** Adjusted */
             adjusted: boolean;
             per_game: components["schemas"]["PerGame"];
+        };
+        /** ProjectionTotals */
+        ProjectionTotals: {
+            per_game: components["schemas"]["PerGame"];
+            weekly: components["schemas"]["PerGame"];
+        };
+        /** TeamDetail */
+        TeamDetail: {
+            /** Team */
+            team: string;
+            /** Is Mine */
+            is_mine: boolean;
+            /**
+             * View
+             * @enum {string}
+             */
+            view: "preseason" | "inseason";
+            /** Expected Wins */
+            expected_wins: number | null;
+            category_rates: components["schemas"]["Categories"] | null;
+            /** Players */
+            players: components["schemas"]["TeamPlayer"][];
+            totals: components["schemas"]["TeamTotals"];
+        };
+        /** TeamPlayer */
+        TeamPlayer: {
+            player: components["schemas"]["PlayerRef"];
+            /** Slot */
+            slot: string;
+            /** Yahoo Positions */
+            yahoo_positions: string;
+            projection: components["schemas"]["TeamPlayerProjection"] | null;
+            actual: components["schemas"]["ActualStats"];
+        };
+        /** TeamPlayerProjection */
+        TeamPlayerProjection: {
+            per_game: components["schemas"]["PerGame"];
+            /** Weekly Games */
+            weekly_games: number;
+            categories: components["schemas"]["Categories"];
+            /** Rank */
+            rank: number;
+            /** Per Game Rank */
+            per_game_rank: number | null;
+            /** Dollars */
+            dollars: number;
+        };
+        /** TeamSummary */
+        TeamSummary: {
+            /** Team */
+            team: string;
+            /** Is Mine */
+            is_mine: boolean;
+            /** Expected Wins */
+            expected_wins: number | null;
+        };
+        /** TeamTotals */
+        TeamTotals: {
+            projection: components["schemas"]["ProjectionTotals"];
+            actual: components["schemas"]["ActualTotals"] | null;
         };
         /** TradeMove */
         TradeMove: {
@@ -634,6 +755,7 @@ export interface operations {
         parameters: {
             query?: {
                 season?: number | null;
+                team?: string | null;
             };
             header?: never;
             path?: never;
@@ -650,7 +772,108 @@ export interface operations {
                     "application/json": components["schemas"]["Moves"];
                 };
             };
-            /** @description No moves */
+            /** @description No moves or team */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Database unreachable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDetail"];
+                };
+            };
+        };
+    };
+    teams_api_teams_get: {
+        parameters: {
+            query?: {
+                season?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamSummary"][];
+                };
+            };
+            /** @description No league rosters, team or valuations */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Database unreachable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDetail"];
+                };
+            };
+        };
+    };
+    team_detail_api_teams__team__get: {
+        parameters: {
+            query?: {
+                season?: number | null;
+                view?: ("preseason" | "inseason") | null;
+            };
+            header?: never;
+            path: {
+                team: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamDetail"];
+                };
+            };
+            /** @description No league rosters, team or valuations */
             404: {
                 headers: {
                     [name: string]: unknown;

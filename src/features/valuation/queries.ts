@@ -36,11 +36,14 @@ export function usePlayerHistory(playerId: string, season: number | undefined) {
   });
 }
 
-/** 省略 view：API 回該季的預設檢視（有季中快照為 inseason）。交易建議頁用它決定詳細面板的檢視。 */
-export function useValuationMeta(season: number | undefined) {
+/**
+ * 省略 view：API 回該季的預設檢視（有季中快照為 inseason）。
+ * 交易建議頁等知道季別才查（enabled 預設）；隊伍頁回應沒有季別，傳 enabled 直接查最新季（API 省略 season 時取最新季）。
+ */
+export function useValuationMeta(season: number | undefined, enabled = season !== undefined) {
   return useQuery<ValuationList["meta"], ApiError>({
     queryKey: ["valuations-meta", season],
     queryFn: () => unwrap(() => api.GET("/api/valuations/meta", { params: { query: { season } } })),
-    enabled: season !== undefined,
+    enabled,
   });
 }

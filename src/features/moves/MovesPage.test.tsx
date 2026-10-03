@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { delay } from "msw";
 import { http, HttpResponse } from "msw/http";
@@ -13,6 +13,8 @@ const withRun = (run: Partial<typeof MOVES.run>) =>
 const rowTexts = (table: HTMLElement, index: number) =>
   within(within(table).getAllByRole("row")[index]).getAllByRole("cell").map((c) => c.textContent);
 
+const teamParam = (request: Request) => new URL(request.url).searchParams.get("team");
+
 describe("MovesPage", () => {
   it("shows a skeleton, then the source, k and expected wins", async () => {
     renderAt("/moves");
@@ -20,7 +22,7 @@ describe("MovesPage", () => {
     expect(await screen.findByText(/B 季中快照 2026-11-03/)).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 1, name: "交易建議" })).toBeInTheDocument();
     expect(screen.getByText(/k = 1\.5/)).toBeInTheDocument();
-    const team = screen.getByRole("region", { name: "我隊戰力" });
+    const team = screen.getByRole("region", { name: "Chris戰力" });
     expect(within(team).getByText("6.25")).toBeInTheDocument();
     expect(within(team).getByText(/\/ 11/)).toBeInTheDocument();
     expect(within(team).getByText("85.0%")).toBeInTheDocument();
@@ -28,7 +30,7 @@ describe("MovesPage", () => {
 
   it("colors category win rates around 0.5", async () => {
     renderAt("/moves");
-    const team = await screen.findByRole("region", { name: "我隊戰力" });
+    const team = await screen.findByRole("region", { name: "Chris戰力" });
     const tile = (label: string) => within(team).getByText(label).closest("div")!;
     expect(tile("REB")).toHaveStyle({ backgroundColor: "rgba(22, 163, 74, 0.6)" });
     expect(tile("TO")).toHaveStyle({ backgroundColor: "rgba(220, 38, 38, 0.6)" });
@@ -150,6 +152,15 @@ describe("MovesPage", () => {
     expect(within(dialog).queryByText("估值走勢")).not.toBeInTheDocument();
   });
 
+  it("switching team closes the drawer", async () => {
+    const user = userEvent.setup();
+    renderAt("/moves");
+    await user.click((await screen.findAllByRole("button", { name: "Nikola Jokić" }))[0]);
+    await screen.findByRole("dialog");
+    await user.selectOptions(screen.getByRole("combobox", { name: "隊伍" }), "Rival");
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  });
+
   it("drawer from the moves page is in-season when a snapshot exists", async () => {
     withInseason();
     const user = userEvent.setup();
@@ -157,5 +168,84 @@ describe("MovesPage", () => {
     await user.click((await screen.findAllByRole("button", { name: "Nikola Jokić" }))[0]);
     const dialog = await screen.findByRole("dialog");
     expect(await within(dialog).findByRole("figure", { name: "估值走勢圖" })).toBeInTheDocument();
+  });
+
+  it("defaults to my team and marks it in the team select", async () => {
+    const seen: (string | null)[] = [];
+    server.use(http.get(`${API}/api/moves`, ({ request }) => {
+      seen.push(teamParam(request));
+      return HttpResponse.json(MOVES);
+    }));
+    renderAt("/moves");
+    expect(await screen.findByRole("region", { name: "Chris戰力" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "Chris戰力" })).toBeInTheDocument();
+    const select = await screen.findByRole("combobox", { name: "隊伍" });
+    expect(select).toHaveValue("Chris");
+    expect(within(select).getAllByRole("option").map((o) => o.textContent))
+      .toEqual(["選擇隊伍", "Chris（我）", "Rival", "IU 信徒"]);
+    expect(seen).toEqual([null]);
+  });
+
+  it("switching team writes ?team= and shows that team's moves", async () => {
+    const user = userEvent.setup();
+    const { router } = renderAt("/moves");
+    await screen.findByRole("region", { name: "Chris戰力" });
+    await user.selectOptions(await screen.findByRole("combobox", { name: "隊伍" }), "Rival");
+    expect(await screen.findByRole("region", { name: "Rival戰力" })).toBeInTheDocument();
+    expect(router.state.location.search).toBe("?team=Rival");
+    expect(screen.getByRole("combobox", { name: "隊伍" })).toHaveValue("Rival");
+  });
+
+  it("keeps the team from the URL", async () => {
+    const seen: (string | null)[] = [];
+    server.use(http.get(`${API}/api/moves`, ({ request }) => {
+      seen.push(teamParam(request));
+      return HttpResponse.json({ ...MOVES, run: { ...MOVES.run, team: teamParam(request)! } });
+    }));
+    renderAt(`/moves?team=${encodeURIComponent("IU 信徒")}`);
+    expect(await screen.findByRole("region", { name: "IU 信徒戰力" })).toBeInTheDocument();
+    expect(await screen.findByRole("combobox", { name: "隊伍" })).toHaveValue("IU 信徒");
+    expect(seen).toEqual(["IU 信徒"]);
+  });
+
+  it("an empty team param falls back to my team", async () => {
+    const seen: (string | null)[] = [];
+    server.use(http.get(`${API}/api/moves`, ({ request }) => {
+      seen.push(teamParam(request));
+      return HttpResponse.json(MOVES);
+    }));
+    renderAt("/moves?team=");
+    expect(await screen.findByRole("region", { name: "Chris戰力" })).toBeInTheDocument();
+    expect(seen).toEqual([null]);
+  });
+
+  it("unknown team shows the API detail and the select recovers", async () => {
+    server.use(http.get(`${API}/api/moves`, ({ request }) =>
+      teamParam(request) === "Nobody"
+        ? HttpResponse.json({ detail: "team Nobody not found" }, { status: 404 })
+        : HttpResponse.json(MOVES)));
+    const user = userEvent.setup();
+    renderAt("/moves?team=Nobody");
+    expect(await screen.findByRole("alert")).toHaveTextContent("team Nobody not found");
+    const select = await screen.findByRole("combobox", { name: "隊伍" });
+    expect(select).toHaveValue("");
+    await user.selectOptions(select, "Chris");
+    expect(await screen.findByRole("region", { name: "Chris戰力" })).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("hides the team select when the team list fails", async () => {
+    let hit: () => void;
+    const requested = new Promise<void>((resolve) => { hit = resolve; });
+    server.use(http.get(`${API}/api/teams`, () => {
+      hit();
+      return HttpResponse.json({ detail: "no league rosters; run nba-analysis moves --season <season>" }, { status: 404 });
+    }));
+    renderAt("/moves");
+    expect(await screen.findByRole("region", { name: "Chris戰力" })).toBeInTheDocument();
+    await requested;
+    await delay(50);
+    expect(screen.queryByRole("combobox", { name: "隊伍" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   });
 });

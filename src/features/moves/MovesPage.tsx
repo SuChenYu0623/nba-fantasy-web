@@ -1,11 +1,13 @@
 import { type ReactNode, useState } from "react";
+import { useSearchParams } from "react-router";
 import { Skeleton } from "@/components/ui/skeleton";
+import { TeamSelect } from "@/features/teams/TeamSelect";
 import { PlayerDrawer } from "@/features/valuation/PlayerDrawer";
 import { useValuationMeta } from "@/features/valuation/queries";
 import { MissingList } from "./MissingList";
 import { MovesHeader } from "./MovesHeader";
-import { MyTeamCard } from "./MyTeamCard";
 import { useMoves } from "./queries";
+import { TeamStrengthCard } from "./TeamStrengthCard";
 import { TradesSection } from "./TradesSection";
 import { WaiverTable } from "./WaiverTable";
 
@@ -19,7 +21,10 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 }
 
 export function MovesPage() {
-  const { data, error } = useMoves();
+  const [searchParams, setSearchParams] = useSearchParams();
+  // 空字串（?team=）視同省略，由 API 回我的隊。
+  const urlTeam = searchParams.get("team") || undefined;
+  const { data, error } = useMoves(urlTeam);
   const season = data?.run.season;
   // 詳細面板預設季中、沒有快照則季前：取 API 對該季的預設檢視。
   const { data: meta } = useValuationMeta(season);
@@ -29,7 +34,13 @@ export function MovesPage() {
 
   return (
     <div className="h-full space-y-6 overflow-y-auto p-4">
-      <h1 className="text-lg font-semibold">交易建議</h1>
+      <div className="flex items-center gap-4">
+        <h1 className="text-lg font-semibold">交易建議</h1>
+        <TeamSelect value={urlTeam ?? data?.run.team} onChange={(team) => {
+            setSelectedId(null);
+            setSearchParams({ team });
+          }} />
+      </div>
       {error ? (
         <div role="alert" className="rounded-md border border-destructive/50 bg-destructive/10 p-3 text-sm">
           {error.message}
@@ -41,7 +52,7 @@ export function MovesPage() {
       ) : (
         <>
           <MovesHeader run={data.run} />
-          <MyTeamCard run={data.run} />
+          <TeamStrengthCard run={data.run} />
           <Section title="Waiver 建議">
             <WaiverTable rows={data.waiver} onSelect={onSelect} />
           </Section>
