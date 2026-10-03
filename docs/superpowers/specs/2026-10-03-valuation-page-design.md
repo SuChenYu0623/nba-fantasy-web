@@ -130,6 +130,7 @@ nba-fantasy-web/
 
 - `src/features/moves/`：交易建議頁（`/moves`）；詳細面板重用 `features/valuation/PlayerDrawer.tsx`。
 - `src/features/teams/`：隊伍頁（`/teams/:team`，`/teams` 導向我的隊）與隊伍下拉選單 `TeamSelect`（`GET /api/teams`，交易建議頁共用）。
+- `src/features/matchup/`：對戰頁（`/matchup?team=`，`GET /api/matchup`），依 `nba-fantasy-analysis` 的 `docs/superpowers/specs/2026-10-04-weekly-matchup-design.md` §6.3；隊伍下拉選單共用 `TeamSelect`。
 - `pnpm gen:api`：`openapi-typescript http://127.0.0.1:58000/openapi.json -o src/api/schema.d.ts`（API 需先啟動）。
 
 ## 6. 測試
