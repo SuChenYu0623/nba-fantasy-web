@@ -1,4 +1,5 @@
 import type { HistoryPoint, PlayerDetail, ValuationList } from "@/features/valuation/queries";
+import type { Moves, PlayerRef } from "@/features/moves/queries";
 
 const zero = { fg_pct: 0, ft_pct: 0, tpm: 0, tp_pct: 0, pts: 0, reb: 0, ast: 0, stl: 0, blk: 0, tov: 0, dd: 0 };
 
@@ -52,4 +53,39 @@ export const HISTORY: Record<string, HistoryPoint[]> = {
     { as_of: "2026-11-03", dollars: 41.9, rank: 1, total: 9.5 },
   ],
   guard: [{ as_of: "2026-11-03", dollars: 10.2, rank: 2, total: 3.0 }],
+};
+
+const ref = (player_id: string, name: string | null, nba_team: string | null): PlayerRef => ({ player_id, name, nba_team });
+
+export const MOVES: Moves = {
+  run: {
+    season: 2027,
+    run_at: new Date(Date.now() - 60 * 60 * 1000).toISOString(),
+    source: "B 季中快照 2026-11-03",
+    as_of: "2026-11-03",
+    my_team: "Chris",
+    variance_scale: 1.5,
+    expected_wins: 6.25,
+    category_rates: { fg_pct: 0.61, ft_pct: 0.44, tpm: 0.52, tp_pct: 0.5, pts: 0.58, reb: 0.85,
+                      ast: 0.66, stl: 0.47, blk: 0.39, tov: 0.15, dd: 0.69 },
+    rosters_dirty: false,
+  },
+  waiver: [
+    { rank: 1, add: ref("guard", "Guard Guy", "BOS"), drop: ref("fa", "Free Agent", null),
+      delta: 0.31, gain_cat: "blk", loss_cat: null },
+  ],
+  trades: {
+    main: [
+      { rank: 1, team: "Rival", give: [ref("guard", "Guard Guy", "BOS")],
+        get: [ref("jok", "Nikola Jokić", "DEN"), ref("999", null, null)],
+        fill: null, drop: ref("fa", "Free Agent", null),
+        delta: 0.42, gain_cat: "ast", loss_cat: "tov", dollar_diff: 7.5 },
+    ],
+    near_even: [
+      { rank: 1, team: "Bench Mob", give: [ref("fa", "Free Agent", null)], get: [ref("guard", "Guard Guy", "BOS")],
+        fill: ref("jok", "Nikola Jokić", "DEN"), drop: null,
+        delta: 0.05, gain_cat: null, loss_cat: null, dollar_diff: 3.2 },
+    ],
+  },
+  missing: [{ player: ref("999", null, null), team: "Rival" }],
 };

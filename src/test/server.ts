@@ -1,6 +1,6 @@
 import { http, HttpResponse } from "msw/http";
 import { setupServer } from "msw/node";
-import { DETAILS, HISTORY, INSEASON, PRESEASON_WITH_SNAPSHOT, VALUATIONS } from "./fixtures";
+import { DETAILS, HISTORY, INSEASON, MOVES, PRESEASON_WITH_SNAPSHOT, VALUATIONS } from "./fixtures";
 
 export const API = "http://api.test";
 
@@ -18,6 +18,7 @@ export const server = setupServer(
       ? HttpResponse.json(detail)
       : HttpResponse.json({ detail: `player ${params.playerId} has no valuation for season 2027` }, { status: 404 });
   }),
+  http.get(`${API}/api/moves`, () => HttpResponse.json(MOVES)),
 );
 
 /** 該季已有季中快照：省略 view 時回季中。 */
