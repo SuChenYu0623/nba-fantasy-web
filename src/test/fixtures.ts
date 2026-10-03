@@ -11,13 +11,14 @@ export const VALUATIONS: ValuationList = {
   },
   players: [
     { rank: 3, player_id: "fa", name: "Free Agent", team: null, position: null, dollars: 0, total: -1.0,
-      categories: zero, minutes: 10.0, games: 20.0, adjusted: false, games_played: null, games_remaining: null },
+      categories: zero, minutes: 10.0, games: 20.0, adjusted: false, games_played: null, games_remaining: null,
+      per_game_total: null, per_game_rank: null },
     { rank: 1, player_id: "jok", name: "Nikola Jokić", team: "DEN", position: "C", dollars: 83.8, total: 10.7,
       categories: { ...zero, reb: 2.1, dd: 3.3, tov: -1.4 }, minutes: 34.6, games: 70.1, adjusted: false,
-      games_played: null, games_remaining: null },
+      games_played: null, games_remaining: null, per_game_total: 9.8, per_game_rank: 2 },
     { rank: 2, player_id: "guard", name: "Guard Guy", team: "BOS", position: "G", dollars: 20.4, total: 3.0,
       categories: { ...zero, tpm: 1.5 }, minutes: 30.0, games: 75.0, adjusted: true,
-      games_played: null, games_remaining: null },
+      games_played: null, games_remaining: null, per_game_total: 4.1, per_game_rank: 1 },
   ],
 };
 
@@ -63,6 +64,7 @@ export const MOVES: Moves = {
     run_at: new Date(Date.now() - 60 * 60 * 1000).toISOString(),
     source: "B 季中快照 2026-11-03",
     as_of: "2026-11-03",
+    team: "Chris",
     my_team: "Chris",
     variance_scale: 1.5,
     expected_wins: 6.25,
@@ -70,6 +72,7 @@ export const MOVES: Moves = {
                       ast: 0.66, stl: 0.47, blk: 0.39, tov: 0.15, dd: 0.69 },
     rosters_dirty: false,
   },
+  teams: ["Chris", "Rival", "IU 信徒"],
   waiver: [
     { rank: 1, add: ref("guard", "Guard Guy", "BOS"), drop: ref("fa", "Free Agent", null),
       delta: 0.31, gain_cat: "blk", loss_cat: null },
