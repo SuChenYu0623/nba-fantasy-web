@@ -46,6 +46,14 @@ describe("PlayerDrawer", () => {
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   });
 
+  it("close button closes the drawer", async () => {
+    const user = userEvent.setup();
+    renderAt("/valuations");
+    const dialog = await openPlayer(user, "Nikola Jokić");
+    await user.click(within(dialog).getByRole("button", { name: "關閉" }));
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  });
+
   it("shows the API message when the player has no valuation", async () => {
     const user = userEvent.setup();
     renderAt("/valuations");

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CATEGORY_LABELS, formatDollars, formatPct, formatScore, formatStat, scoreBackground } from "./format";
@@ -8,21 +9,30 @@ export function PlayerDrawer({ playerId, season, onClose }: {
   season: number | undefined;
   onClose: () => void;
 }) {
-  const { data, error, isPending } = usePlayerDetail(playerId, season);
+  // 關閉動畫期間 playerId 已是 null；保留最後一位，避免骨架畫面閃現。
+  const [shownId, setShownId] = useState(playerId);
+  if (playerId !== null && playerId !== shownId) setShownId(playerId);
+  const { data, error, isPending } = usePlayerDetail(shownId, season);
 
   return (
     <Sheet open={playerId !== null} onOpenChange={(open) => !open && onClose()} modal={false}>
       <SheetContent className="w-[420px] overflow-y-auto sm:max-w-[420px]" onInteractOutside={(e) => e.preventDefault()}>
         {error ? (
           <>
-            <SheetHeader><SheetTitle>球員詳細</SheetTitle></SheetHeader>
+            <SheetHeader>
+              <SheetTitle>球員詳細</SheetTitle>
+              <SheetDescription className="sr-only">載入球員資料失敗</SheetDescription>
+            </SheetHeader>
             <div role="alert" className="m-4 rounded-md border border-destructive/50 bg-destructive/10 p-3 text-sm">
               {error.message}
             </div>
           </>
         ) : isPending || !data ? (
-          <div className="space-y-3 p-4" aria-label="載入中">
-            <SheetHeader><SheetTitle>載入中</SheetTitle></SheetHeader>
+          <div className="space-y-3 p-4" role="status" aria-label="載入中">
+            <SheetHeader>
+              <SheetTitle>載入中</SheetTitle>
+              <SheetDescription className="sr-only">正在載入球員資料</SheetDescription>
+            </SheetHeader>
             {Array.from({ length: 8 }, (_, i) => <Skeleton key={i} className="h-5 w-full" />)}
           </div>
         ) : (

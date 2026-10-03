@@ -8,10 +8,11 @@ export type PlayerDetail = components["schemas"]["PlayerDetail"];
 
 export class ApiError extends Error {}
 
-async function unwrap<T>(request: Promise<{ data?: T; error?: unknown; response: Response }>): Promise<T> {
+async function unwrap<T>(request: () => Promise<{ data?: T; error?: unknown; response: Response }>): Promise<T> {
+  if (!API_BASE_URL) throw new ApiError("VITE_API_BASE_URL 未設定，請 cp .env.example .env");
   let result: { data?: T; error?: unknown; response: Response };
   try {
-    result = await request;
+    result = await request();
   } catch {
     throw new ApiError(`無法連線到 API（${API_BASE_URL}）`);
   }
@@ -25,7 +26,7 @@ async function unwrap<T>(request: Promise<{ data?: T; error?: unknown; response:
 export function useValuations() {
   return useQuery<ValuationList, ApiError>({
     queryKey: ["valuations"],
-    queryFn: () => unwrap(api.GET("/api/valuations")),
+    queryFn: () => unwrap(() => api.GET("/api/valuations")),
   });
 }
 
@@ -33,7 +34,7 @@ export function usePlayerDetail(playerId: string | null, season: number | undefi
   return useQuery<PlayerDetail, ApiError>({
     queryKey: ["valuation", season, playerId],
     queryFn: () =>
-      unwrap(api.GET("/api/valuations/{player_id}", { params: { path: { player_id: playerId! }, query: { season } } })),
+      unwrap(() => api.GET("/api/valuations/{player_id}", { params: { path: { player_id: playerId! }, query: { season } } })),
     enabled: playerId !== null && season !== undefined,
   });
 }

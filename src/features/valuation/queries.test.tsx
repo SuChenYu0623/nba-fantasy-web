@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { renderHook, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw/http";
 import type { ReactNode } from "react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { API, server } from "@/test/server";
 import { usePlayerDetail, useValuations } from "./queries";
 
@@ -31,6 +31,16 @@ describe("queries", () => {
     const { result } = renderHook(() => useValuations(), { wrapper });
     await waitFor(() => expect(result.current.isError).toBe(true));
     expect(result.current.error?.message).toBe(`無法連線到 API（${API}）`);
+  });
+
+  it("asks for .env when VITE_API_BASE_URL is unset", async () => {
+    vi.stubEnv("VITE_API_BASE_URL", "");
+    vi.resetModules();
+    const { useValuations: useUnconfigured } = await import("./queries");
+    vi.unstubAllEnvs();
+    const { result } = renderHook(() => useUnconfigured(), { wrapper });
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(result.current.error?.message).toBe("VITE_API_BASE_URL 未設定，請 cp .env.example .env");
   });
 
   it("does not fetch a detail without a player", () => {

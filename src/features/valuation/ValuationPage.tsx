@@ -1,3 +1,4 @@
+import type { SortingState } from "@tanstack/react-table";
 import { useMemo, useState } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FilterBar } from "./FilterBar";
@@ -8,10 +9,12 @@ import { type Valuation, useValuations } from "./queries";
 import { ValuationTable } from "./ValuationTable";
 
 const EMPTY: Valuation[] = [];
+const DEFAULT_SORTING: SortingState = [{ id: "dollars", desc: true }];
 
 export function ValuationPage() {
   const { data, error, isPending } = useValuations();
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
+  const [sorting, setSorting] = useState(DEFAULT_SORTING);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const rows = useMemo(() => (data ? applyFilters(data.players, filters) : EMPTY), [data, filters]);
 
@@ -28,13 +31,13 @@ export function ValuationPage() {
           <FilterBar value={filters} onChange={setFilters} />
           <div className="min-h-0 flex-1 overflow-auto rounded-md border">
             {isPending ? (
-              <div className="space-y-2 p-3" aria-label="載入中">
+              <div className="space-y-2 p-3" role="status" aria-label="載入中">
                 {Array.from({ length: 12 }, (_, i) => <Skeleton key={i} className="h-6 w-full" />)}
               </div>
             ) : rows.length === 0 ? (
               <p className="p-6 text-center text-sm text-muted-foreground">沒有符合的球員</p>
             ) : (
-              <ValuationTable rows={rows} selectedId={selectedId} onSelect={setSelectedId} />
+              <ValuationTable rows={rows} sorting={sorting} onSortingChange={setSorting} selectedId={selectedId} onSelect={setSelectedId} />
             )}
           </div>
         </>

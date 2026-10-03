@@ -1,5 +1,6 @@
 import {
   createColumnHelper, createSortedRowModel, rowSortingFeature, tableFeatures, useTable,
+  type OnChangeFn, type Row, type SortingState,
 } from "@tanstack/react-table";
 import { cn } from "@/lib/utils";
 import { CATEGORY_LABELS, formatDollars, formatScore, formatStat, scoreBackground } from "./format";
@@ -7,6 +8,9 @@ import type { Valuation } from "./queries";
 
 const features = tableFeatures({ rowSortingFeature, sortedRowModel: createSortedRowModel() });
 const helper = createColumnHelper<typeof features, Valuation>();
+
+const textSort = (a: Row<typeof features, Valuation>, b: Row<typeof features, Valuation>, id: string) =>
+  a.getValue<string>(id).localeCompare(b.getValue<string>(id));
 
 const scoreCell = (value: number) => (
   <span className="block px-2 py-1 tabular-nums" style={{ backgroundColor: scoreBackground(value) }}>
@@ -16,31 +20,38 @@ const scoreCell = (value: number) => (
 
 const columns = helper.columns([
   helper.accessor("rank", { header: "排名" }),
-  helper.accessor((r) => r.name ?? r.player_id, { id: "name", header: "球員" }),
-  helper.accessor((r) => r.team ?? "", { id: "team", header: "隊", cell: (c) => c.getValue() || "—" }),
-  helper.accessor((r) => r.position ?? "", { id: "position", header: "位置", cell: (c) => c.getValue() || "—" }),
+  helper.accessor((r) => r.name ?? r.player_id, { id: "name", header: "球員", sortFn: textSort }),
+  helper.accessor((r) => r.team ?? "", { id: "team", header: "隊", sortFn: textSort, cell: (c) => c.getValue() || "—" }),
+  helper.accessor((r) => r.position ?? "", { id: "position", header: "位置", sortFn: textSort, cell: (c) => c.getValue() || "—" }),
   helper.accessor("dollars", { header: "金額", cell: (c) => formatDollars(c.getValue()) }),
   helper.accessor("total", { header: "總分", cell: (c) => formatScore(c.getValue()) }),
   ...CATEGORY_LABELS.map(([key, label]) =>
     helper.accessor((r) => r.categories[key], { id: key, header: label, cell: (c) => scoreCell(c.getValue()) }),
   ),
-  helper.accessor((r) => r.minutes ?? 0, {
+  helper.accessor((r) => r.minutes, {
     id: "minutes",
     header: "分鐘",
-    cell: (c) => (
-      <span title={c.row.original.adjusted ? "已人工調整" : undefined}>
-        {formatStat(c.getValue())}
-        {c.row.original.adjusted ? " ✎" : ""}
-      </span>
-    ),
+    cell: (c) =>
+      c.getValue() === null ? "—" : (
+        <span title={c.row.original.adjusted ? "已人工調整" : undefined}>
+          {formatStat(c.getValue()!)}
+          {c.row.original.adjusted ? " ✎" : ""}
+        </span>
+      ),
   }),
-  helper.accessor((r) => r.games ?? 0, { id: "games", header: "場數", cell: (c) => Math.round(c.getValue()) }),
+  helper.accessor((r) => r.games, {
+    id: "games",
+    header: "場數",
+    cell: (c) => (c.getValue() === null ? "—" : Math.round(c.getValue()!)),
+  }),
 ]);
 
 const ARIA_SORT = { asc: "ascending", desc: "descending" } as const;
 
-export function ValuationTable({ rows, selectedId, onSelect }: {
+export function ValuationTable({ rows, sorting, onSortingChange, selectedId, onSelect }: {
   rows: Valuation[];
+  sorting: SortingState;
+  onSortingChange: OnChangeFn<SortingState>;
   selectedId: string | null;
   onSelect: (playerId: string) => void;
 }) {
@@ -48,7 +59,9 @@ export function ValuationTable({ rows, selectedId, onSelect }: {
     features,
     columns,
     data: rows,
-    initialState: { sorting: [{ id: "dollars", desc: true }] },
+    state: { sorting },
+    onSortingChange,
+    enableSortingRemoval: false,
   });
 
   return (
@@ -62,7 +75,7 @@ export function ValuationTable({ rows, selectedId, onSelect }: {
                 <th
                   key={header.id}
                   aria-sort={sorted ? ARIA_SORT[sorted] : "none"}
-                  className="sticky top-0 z-10 whitespace-nowrap border-b bg-background px-2 py-2 text-left font-medium"
+                  className="sticky top-0 z-10 whitespace-nowrap bg-background shadow-[inset_0_-1px_0_var(--border)] px-2 py-2 text-left font-medium"
                 >
                   <button type="button" className="flex items-center gap-1" onClick={header.column.getToggleSortingHandler()}>
                     <table.FlexRender header={header} />

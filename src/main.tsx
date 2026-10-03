@@ -5,7 +5,7 @@ import { createBrowserRouter, RouterProvider } from "react-router";
 import { routes } from "@/app/routes";
 import "./index.css";
 
-const queryClient = new QueryClient();
+const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 const router = createBrowserRouter(routes);
 
 createRoot(document.getElementById("root")!).render(

@@ -7,7 +7,7 @@
 
 ```bash
 pnpm install
-cp .env.example .env     # VITE_API_BASE_URL 指向 nba-fantasy-api（預設 http://127.0.0.1:58000）
+cp .env.example .env     # VITE_API_BASE_URL 指向 nba-fantasy-api（`.env.example` 的值為 http://127.0.0.1:58000）
 pnpm dev                 # http://127.0.0.1:55173
 ```
 

@@ -2,6 +2,7 @@ import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw/http";
 import { describe, expect, it } from "vitest";
+import { VALUATIONS } from "@/test/fixtures";
 import { renderAt } from "@/test/render";
 import { API, server } from "@/test/server";
 
@@ -33,6 +34,65 @@ describe("ValuationPage", () => {
     if (header.getAttribute("aria-sort") !== "ascending") await user.click(within(header).getByRole("button"));
     expect(header).toHaveAttribute("aria-sort", "ascending");
     expect(bodyNames()[0]).toBe("Free Agent");
+  });
+
+  it("keeps the sort when the filters momentarily match nothing", async () => {
+    const user = userEvent.setup();
+    renderAt("/valuations");
+    await screen.findByText("Nikola Jokić");
+    const header = screen.getByRole("columnheader", { name: /總分/ });
+    await user.click(within(header).getByRole("button"));
+    await user.click(within(header).getByRole("button"));
+    expect(header).toHaveAttribute("aria-sort", "ascending");
+    const search = screen.getByRole("searchbox", { name: "搜尋球員" });
+    await user.type(search, "zzz");
+    expect(screen.getByText("沒有符合的球員")).toBeInTheDocument();
+    await user.clear(search);
+    expect(screen.getByRole("columnheader", { name: /總分/ })).toHaveAttribute("aria-sort", "ascending");
+    expect(bodyNames()[0]).toBe("Free Agent");
+  });
+
+  it("toggles only between ascending and descending", async () => {
+    const user = userEvent.setup();
+    renderAt("/valuations");
+    await screen.findByText("Nikola Jokić");
+    const header = screen.getByRole("columnheader", { name: /總分/ });
+    for (let i = 0; i < 3; i++) {
+      await user.click(within(header).getByRole("button"));
+      expect(["ascending", "descending"]).toContain(header.getAttribute("aria-sort"));
+    }
+  });
+
+  it("sorts text columns with locale-aware comparison", async () => {
+    const user = userEvent.setup();
+    const [a, b, c] = VALUATIONS.players;
+    server.use(http.get(`${API}/api/valuations`, () => HttpResponse.json({
+      ...VALUATIONS,
+      players: [{ ...a, name: "Zed" }, { ...b, name: "Ömer" }, { ...c, name: "Adam" }],
+    })));
+    renderAt("/valuations");
+    await screen.findByText("Zed");
+    const header = screen.getByRole("columnheader", { name: /球員/ });
+    await user.click(within(header).getByRole("button"));
+    if (header.getAttribute("aria-sort") !== "ascending") await user.click(within(header).getByRole("button"));
+    expect(bodyNames()).toEqual(["Adam", "Ömer", "Zed"]);
+  });
+
+  it("shows dash for null minutes and games", async () => {
+    const [a, ...rest] = VALUATIONS.players;
+    server.use(http.get(`${API}/api/valuations`, () => HttpResponse.json({
+      ...VALUATIONS, players: [{ ...a, minutes: null, games: null }, ...rest],
+    })));
+    renderAt("/valuations");
+    const cells = within((await screen.findByText(a.name!)).closest("tr")!).getAllByRole("cell");
+    expect(cells[cells.length - 2]).toHaveTextContent("—");
+    expect(cells[cells.length - 1]).toHaveTextContent("—");
+  });
+
+  it("dims $0 rows only", async () => {
+    renderAt("/valuations");
+    expect((await screen.findByText("Free Agent")).closest("tr")).toHaveClass("opacity-50");
+    expect(screen.getByText("Nikola Jokić").closest("tr")).not.toHaveClass("opacity-50");
   });
 
   it("filters by position", async () => {

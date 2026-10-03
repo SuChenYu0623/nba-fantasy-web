@@ -1,7 +1,7 @@
 # 球員估值頁 — 設計文件
 
 - 日期：2026-10-03
-- 狀態：待審閱
+- 狀態：已實作
 - Repo：`nba-fantasy-web`（新專案）
 - API 契約：`nba-fantasy-api` 的 `docs/superpowers/specs/2026-10-03-valuation-api-design.md` §4
 
@@ -25,7 +25,7 @@
 | 技術 | React ＋ Vite ＋ TypeScript、pnpm、React Router、TanStack Query、TanStack Table、shadcn/ui ＋ Tailwind、`openapi-fetch` ＋ `openapi-typescript` |
 | 資料處理 | API 一次回傳該季所有球員；排序、篩選、搜尋都在前端 |
 | 型別 | 由 API 的 `/openapi.json` 產生 `src/api/schema.d.ts`，commit 進 git |
-| Port | 開發伺服器 `55173`；API 網址放 `.env` 的 `VITE_API_BASE_URL`（預設 `http://127.0.0.1:58000`），只 commit `.env.example` |
+| Port | 開發伺服器 `55173`；API 網址放 `.env` 的 `VITE_API_BASE_URL`，只 commit `.env.example`（其值為 `http://127.0.0.1:58000`）；程式碼不設預設值，未設定時頁面提示「`VITE_API_BASE_URL` 未設定，請 `cp .env.example .env`」 |
 | 部署、登入 | 不在本期 |
 
 ## 3. 版面
@@ -65,7 +65,7 @@
 | 分鐘 | `minutes` | 小數 1 位；`adjusted` 為 true 時旁加標記（tooltip「已人工調整」） |
 | 場數 | `games` | 整數 |
 
-- 預設排序：金額由高到低；每一欄可點擊切換升冪、降冪。
+- 預設排序：金額由高到低；每一欄可點擊切換升冪、降冪（不提供取消排序）；文字欄位以 `localeCompare` 排序。篩選結果為空時排序狀態保留。
 - 表格欄位標頭固定在頂端，捲動時不消失。
 
 ### 4.3 篩選列
@@ -91,6 +91,7 @@
 |---|---|
 | 載入中 | 表格骨架 |
 | API 回 404／503 | 錯誤區塊顯示 `detail` 原文 |
+| `VITE_API_BASE_URL` 未設定 | 「`VITE_API_BASE_URL` 未設定，請 `cp .env.example .env`」 |
 | 網路錯誤（API 未啟動） | 「無法連線到 API（`VITE_API_BASE_URL`）」 |
 
 ## 5. 架構
@@ -103,13 +104,14 @@ nba-fantasy-web/
 ├── vite.config.ts
 ├── src/
 │   ├── main.tsx
-│   ├── app/                   # Layout（leftNav ＋ Outlet）、navItems、router
+│   ├── app/                   # Layout（leftNav ＋ Outlet）、navItems、routes
 │   ├── api/                   # schema.d.ts（產生）、client.ts（openapi-fetch）
 │   ├── components/ui/         # shadcn/ui 元件
 │   └── features/valuation/
 │       ├── ValuationPage.tsx
 │       ├── ValuationTable.tsx
 │       ├── FilterBar.tsx
+│       ├── MetaBar.tsx
 │       ├── PlayerDrawer.tsx
 │       ├── queries.ts         # TanStack Query hooks
 │       ├── filters.ts         # 篩選與搜尋（純函式）
