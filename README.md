@@ -1,7 +1,10 @@
 # nba-fantasy-web
 
 本機 fantasy 分析網站。資料來自 `nba-fantasy-api`。
-設計文件：`docs/superpowers/specs/2026-10-03-valuation-page-design.md`
+設計文件：
+
+- `docs/superpowers/specs/2026-10-03-valuation-page-design.md`
+- `docs/superpowers/specs/2026-10-03-inseason-moves-web-design.md`（季中估值、交易建議）
 
 ## 安裝與啟動
 

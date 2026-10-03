@@ -1,18 +1,24 @@
 import type { SortingState } from "@tanstack/react-table";
 import { useMemo, useState } from "react";
+import { useSearchParams } from "react-router";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FilterBar } from "./FilterBar";
 import { applyFilters, DEFAULT_FILTERS } from "./filters";
 import { MetaBar } from "./MetaBar";
 import { PlayerDrawer } from "./PlayerDrawer";
-import { type Valuation, useValuations } from "./queries";
+import { type Valuation, type View, useValuations } from "./queries";
 import { ValuationTable } from "./ValuationTable";
+import { ViewToggle } from "./ViewToggle";
 
 const EMPTY: Valuation[] = [];
 const DEFAULT_SORTING: SortingState = [{ id: "dollars", desc: true }];
 
+const parseView = (v: string | null): View | undefined => (v === "preseason" || v === "inseason" ? v : undefined);
+
 export function ValuationPage() {
-  const { data, error, isPending } = useValuations();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const urlView = parseView(searchParams.get("view"));
+  const { data, error, isPending } = useValuations(urlView);
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
   const [sorting, setSorting] = useState(DEFAULT_SORTING);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -20,7 +26,14 @@ export function ValuationPage() {
 
   return (
     <div className="flex h-full flex-col gap-3 p-4">
-      <h1 className="text-lg font-semibold">球員估值</h1>
+      <div className="flex items-center gap-4">
+        <h1 className="text-lg font-semibold">球員估值</h1>
+        <ViewToggle
+          view={data?.meta.view ?? urlView}
+          hasInseason={data?.meta.has_inseason}
+          onChange={(view) => setSearchParams({ view })}
+        />
+      </div>
       {error ? (
         <div role="alert" className="rounded-md border border-destructive/50 bg-destructive/10 p-3 text-sm">
           {error.message}
@@ -37,7 +50,14 @@ export function ValuationPage() {
             ) : rows.length === 0 ? (
               <p className="p-6 text-center text-sm text-muted-foreground">沒有符合的球員</p>
             ) : (
-              <ValuationTable rows={rows} sorting={sorting} onSortingChange={setSorting} selectedId={selectedId} onSelect={setSelectedId} />
+              <ValuationTable
+                rows={rows}
+                inseason={data.meta.view === "inseason"}
+                sorting={sorting}
+                onSortingChange={setSorting}
+                selectedId={selectedId}
+                onSelect={setSelectedId}
+              />
             )}
           </div>
         </>

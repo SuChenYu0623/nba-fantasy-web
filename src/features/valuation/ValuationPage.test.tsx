@@ -4,7 +4,7 @@ import { http, HttpResponse } from "msw/http";
 import { describe, expect, it } from "vitest";
 import { VALUATIONS } from "@/test/fixtures";
 import { renderAt } from "@/test/render";
-import { API, server } from "@/test/server";
+import { API, server, viewOf, withInseason } from "@/test/server";
 
 const bodyNames = () =>
   within(screen.getByTestId("valuation-body")).getAllByRole("row").map((r) => within(r).getAllByRole("cell")[1].textContent);
@@ -139,5 +139,71 @@ describe("ValuationPage", () => {
     server.use(http.get(`${API}/api/valuations`, () => HttpResponse.error()));
     renderAt("/valuations");
     expect(await screen.findByRole("alert")).toHaveTextContent(`無法連線到 API（${API}）`);
+  });
+
+  it("defaults to in-season with snapshot date and in-season columns", async () => {
+    withInseason();
+    renderAt("/valuations");
+    expect(await screen.findByText("$42")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "季中" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText(/快照 2026-11-03/)).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: /剩餘金額/ })).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: /已出賽/ })).toBeInTheDocument();
+    expect(screen.getByRole("columnheader", { name: /剩餘場數/ })).toBeInTheDocument();
+    const cells = within(screen.getByText("Nikola Jokić").closest("tr")!).getAllByRole("cell");
+    expect(cells[cells.length - 2]).toHaveTextContent("12");
+    expect(cells[cells.length - 1]).toHaveTextContent("58");
+  });
+
+  it("switching to 季前 writes ?view=preseason and shows preseason columns", async () => {
+    withInseason();
+    const user = userEvent.setup();
+    const { router } = renderAt("/valuations");
+    await screen.findByText("$42");
+    await user.click(screen.getByRole("button", { name: "季前" }));
+    expect(await screen.findByText("$84")).toBeInTheDocument();
+    expect(router.state.location.search).toBe("?view=preseason");
+    expect(screen.getByRole("button", { name: "季前" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.queryByRole("columnheader", { name: /剩餘金額/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("columnheader", { name: /已出賽/ })).not.toBeInTheDocument();
+    expect(screen.queryByText(/快照/)).not.toBeInTheDocument();
+  });
+
+  it("keeps the view from the URL", async () => {
+    withInseason();
+    renderAt("/valuations?view=preseason");
+    expect(await screen.findByText("$84")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "季前" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("disables 季中 with a tooltip before the season starts", async () => {
+    const user = userEvent.setup();
+    renderAt("/valuations");
+    await screen.findByText("Nikola Jokić");
+    const inseason = screen.getByRole("button", { name: "季中" });
+    expect(inseason).toBeDisabled();
+    expect(screen.getByRole("button", { name: "季前" })).toHaveAttribute("aria-pressed", "true");
+    await user.hover(inseason.parentElement!);
+    expect(await screen.findByRole("tooltip")).toHaveTextContent("開季後才有季中估值");
+  });
+
+  it("inseason link without snapshot shows detail and 季前 recovers", async () => {
+    const user = userEvent.setup();
+    renderAt("/valuations?view=inseason");
+    expect(await screen.findByRole("alert")).toHaveTextContent("season 2027 has no in-season snapshot yet");
+    await user.click(screen.getByRole("button", { name: "季前" }));
+    expect(await screen.findByText("Nikola Jokić")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("ignores an invalid view param", async () => {
+    const seen: (string | null)[] = [];
+    server.use(http.get(`${API}/api/valuations`, ({ request }) => {
+      seen.push(viewOf(request));
+      return HttpResponse.json(VALUATIONS);
+    }));
+    renderAt("/valuations?view=foo");
+    expect(await screen.findByText("Nikola Jokić")).toBeInTheDocument();
+    expect(seen).toEqual([null]);
   });
 });

@@ -18,38 +18,50 @@ const scoreCell = (value: number) => (
   </span>
 );
 
-const columns = helper.columns([
-  helper.accessor("rank", { header: "排名" }),
-  helper.accessor((r) => r.name ?? r.player_id, { id: "name", header: "球員", sortFn: textSort }),
-  helper.accessor((r) => r.team ?? "", { id: "team", header: "隊", sortFn: textSort, cell: (c) => c.getValue() || "—" }),
-  helper.accessor((r) => r.position ?? "", { id: "position", header: "位置", sortFn: textSort, cell: (c) => c.getValue() || "—" }),
-  helper.accessor("dollars", { header: "金額", cell: (c) => formatDollars(c.getValue()) }),
-  helper.accessor("total", { header: "總分", cell: (c) => formatScore(c.getValue()) }),
-  ...CATEGORY_LABELS.map(([key, label]) =>
-    helper.accessor((r) => r.categories[key], { id: key, header: label, cell: (c) => scoreCell(c.getValue()) }),
-  ),
-  helper.accessor((r) => r.minutes, {
-    id: "minutes",
-    header: "分鐘",
-    cell: (c) =>
-      c.getValue() === null ? "—" : (
-        <span title={c.row.original.adjusted ? "已人工調整" : undefined}>
-          {formatStat(c.getValue()!)}
-          {c.row.original.adjusted ? " ✎" : ""}
-        </span>
-      ),
-  }),
-  helper.accessor((r) => r.games, {
-    id: "games",
-    header: "場數",
-    cell: (c) => (c.getValue() === null ? "—" : Math.round(c.getValue()!)),
-  }),
+const roundOrDash = (v: number | null) => (v === null ? "—" : Math.round(v));
+
+function leadingColumns(dollarsHeader: string) {
+  return helper.columns([
+    helper.accessor("rank", { header: "排名" }),
+    helper.accessor((r) => r.name ?? r.player_id, { id: "name", header: "球員", sortFn: textSort }),
+    helper.accessor((r) => r.team ?? "", { id: "team", header: "隊", sortFn: textSort, cell: (c) => c.getValue() || "—" }),
+    helper.accessor((r) => r.position ?? "", { id: "position", header: "位置", sortFn: textSort, cell: (c) => c.getValue() || "—" }),
+    helper.accessor("dollars", { header: dollarsHeader, cell: (c) => formatDollars(c.getValue()) }),
+    helper.accessor("total", { header: "總分", cell: (c) => formatScore(c.getValue()) }),
+    ...CATEGORY_LABELS.map(([key, label]) =>
+      helper.accessor((r) => r.categories[key], { id: key, header: label, cell: (c) => scoreCell(c.getValue()) }),
+    ),
+    helper.accessor((r) => r.minutes, {
+      id: "minutes",
+      header: "分鐘",
+      cell: (c) =>
+        c.getValue() === null ? "—" : (
+          <span title={c.row.original.adjusted ? "已人工調整" : undefined}>
+            {formatStat(c.getValue()!)}
+            {c.row.original.adjusted ? " ✎" : ""}
+          </span>
+        ),
+    }),
+  ]);
+}
+
+const PRESEASON_COLUMNS = helper.columns([
+  ...leadingColumns("金額"),
+  helper.accessor((r) => r.games, { id: "games", header: "場數", cell: (c) => roundOrDash(c.getValue()) }),
+]);
+
+// 季中 API 的 games 即剩餘場數，因此以「已出賽」「剩餘場數」取代「場數」；沿用 id "games" 讓排序狀態在切換後仍有效。
+const INSEASON_COLUMNS = helper.columns([
+  ...leadingColumns("剩餘金額"),
+  helper.accessor((r) => r.games_played, { id: "games_played", header: "已出賽", cell: (c) => roundOrDash(c.getValue()) }),
+  helper.accessor((r) => r.games_remaining, { id: "games", header: "剩餘場數", cell: (c) => roundOrDash(c.getValue()) }),
 ]);
 
 const ARIA_SORT = { asc: "ascending", desc: "descending" } as const;
 
-export function ValuationTable({ rows, sorting, onSortingChange, selectedId, onSelect }: {
+export function ValuationTable({ rows, inseason, sorting, onSortingChange, selectedId, onSelect }: {
   rows: Valuation[];
+  inseason: boolean;
   sorting: SortingState;
   onSortingChange: OnChangeFn<SortingState>;
   selectedId: string | null;
@@ -57,7 +69,7 @@ export function ValuationTable({ rows, sorting, onSortingChange, selectedId, onS
 }) {
   const table = useTable({
     features,
-    columns,
+    columns: inseason ? INSEASON_COLUMNS : PRESEASON_COLUMNS,
     data: rows,
     state: { sorting },
     onSortingChange,

@@ -4,12 +4,13 @@ import type { components } from "@/api/schema";
 
 export type ValuationList = components["schemas"]["ValuationList"];
 export type Valuation = components["schemas"]["PlayerValuation"];
+export type View = ValuationList["meta"]["view"];
 export type PlayerDetail = components["schemas"]["PlayerDetail"];
 
-export function useValuations() {
+export function useValuations(view?: View) {
   return useQuery<ValuationList, ApiError>({
-    queryKey: ["valuations"],
-    queryFn: () => unwrap(() => api.GET("/api/valuations")),
+    queryKey: ["valuations", view ?? null],
+    queryFn: () => unwrap(() => api.GET("/api/valuations", { params: { query: { view } } })),
   });
 }
 

@@ -20,6 +20,13 @@ export const VALUATIONS: ValuationList = {
   ],
 };
 
+export const INSEASON: ValuationList = {
+  meta: { ...VALUATIONS.meta, view: "inseason", as_of: "2026-11-03", has_inseason: true, generated_at: "2026-11-03T07:17:56Z" },
+  players: VALUATIONS.players.map((p) => ({ ...p, dollars: p.dollars / 2, games: 58.3, games_played: 12, games_remaining: 58.3 })),
+};
+
+export const PRESEASON_WITH_SNAPSHOT: ValuationList = { ...VALUATIONS, meta: { ...VALUATIONS.meta, has_inseason: true } };
+
 const player = (id: string) => VALUATIONS.players.find((p) => p.player_id === id)!;
 
 export const DETAILS: Record<string, PlayerDetail> = {

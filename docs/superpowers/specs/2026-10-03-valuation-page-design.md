@@ -51,6 +51,8 @@
 
 顯示 `meta`：季別（`2027` 顯示為「2026-27」）、方法（`g` → 「G-score」、`z` → 「Z-score」）、產出時間（本地時間）、`params_hash`、「156 人 ≥ $1 · 共 496 人」。
 
+「季前｜季中」切換（網址參數 `?view=`）見 `2026-10-03-inseason-moves-web-design.md` §5.1；季中模式在頁首加「快照 2026-11-03」。
+
 ### 4.2 表格欄位
 
 | 欄位 | 來源 | 顯示 |
@@ -65,6 +67,7 @@
 | 分鐘 | `minutes` | 小數 1 位；`adjusted` 為 true 時旁加標記（tooltip「已人工調整」）；`null` 顯示「—」 |
 | 場數 | `games` | 整數；`null` 顯示「—」 |
 
+- 季中模式：「金額」標為「剩餘金額」；「場數」換成「已出賽」「剩餘場數」兩欄（季中的 `games` 即剩餘場數）。
 - 預設排序：金額由高到低；每一欄可點擊切換升冪、降冪（不提供取消排序）；文字欄位以 `localeCompare` 排序。篩選結果為空時排序狀態保留。
 - 表格欄位標頭固定在頂端，捲動時不消失。
 
@@ -112,6 +115,7 @@ nba-fantasy-web/
 │       ├── ValuationTable.tsx
 │       ├── FilterBar.tsx
 │       ├── MetaBar.tsx
+│       ├── ViewToggle.tsx
 │       ├── PlayerDrawer.tsx
 │       ├── queries.ts         # TanStack Query hooks
 │       ├── filters.ts         # 篩選與搜尋（純函式）

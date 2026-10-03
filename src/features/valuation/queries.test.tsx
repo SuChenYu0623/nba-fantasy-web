@@ -3,7 +3,7 @@ import { renderHook, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw/http";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
-import { API, server } from "@/test/server";
+import { API, server, viewOf } from "@/test/server";
 import { usePlayerDetail, useValuations } from "./queries";
 
 function wrapper({ children }: { children: ReactNode }) {
@@ -52,5 +52,16 @@ describe("queries", () => {
     const { result } = renderHook(() => usePlayerDetail("jok", 2027), { wrapper });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     expect(result.current.data?.projection.per_game.pts).toBe(27.1);
+  });
+
+  it("passes the view to the API", async () => {
+    const seen: (string | null)[] = [];
+    server.use(http.get(`${API}/api/valuations`, ({ request }) => {
+      seen.push(viewOf(request));
+      return HttpResponse.json({ detail: "x" }, { status: 404 });
+    }));
+    const { result } = renderHook(() => useValuations("preseason"), { wrapper });
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(seen).toEqual(["preseason"]);
   });
 });
