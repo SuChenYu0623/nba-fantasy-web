@@ -152,6 +152,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/matchup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Matchup
+         * @description 該季最新一次 matchup_run 中該隊的本週對戰；team 省略時為 my_team。球員 ID 展開為 {player_id, name, nba_team}（spec §6.1）。
+         */
+        get: operations["matchup_api_matchup_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -224,6 +244,123 @@ export interface components {
             rank: number;
             /** Total */
             total: number;
+        };
+        /** LineupPlayer */
+        LineupPlayer: {
+            player: components["schemas"]["PlayerRef"];
+            /** Yahoo Positions */
+            yahoo_positions: string;
+            /** Slots */
+            slots: {
+                [key: string]: string;
+            };
+        };
+        /** Matchup */
+        Matchup: {
+            run: components["schemas"]["MatchupRun"];
+            /** Opponent */
+            opponent: string | null;
+            /** Expected Wins */
+            expected_wins: number | null;
+            /** Opponent Expected Wins */
+            opponent_expected_wins: number | null;
+            /** Categories */
+            categories: components["schemas"]["MatchupCategory"][];
+            lineup: components["schemas"]["MatchupLineup"];
+            /** Streams */
+            streams: components["schemas"]["MatchupStream"][];
+            /** Pairs */
+            pairs: components["schemas"]["MatchupPair"][];
+        };
+        /** MatchupCategory */
+        MatchupCategory: {
+            /** Category */
+            category: string;
+            mine: components["schemas"]["MatchupSide"];
+            opponent: components["schemas"]["MatchupSide"] | null;
+            /** Win Prob */
+            win_prob: number | null;
+            /** Label */
+            label: ("穩贏" | "必輸" | "關鍵") | null;
+        };
+        /** MatchupLineup */
+        MatchupLineup: {
+            /** Days */
+            days: string[];
+            /** Players */
+            players: components["schemas"]["LineupPlayer"][];
+            /** Recommended From */
+            recommended_from: string | null;
+        };
+        /** MatchupPair */
+        MatchupPair: {
+            /** Team A */
+            team_a: string;
+            /** Team B */
+            team_b: string;
+            /** Expected Wins A */
+            expected_wins_a: number;
+            /** Expected Wins B */
+            expected_wins_b: number;
+        };
+        /** MatchupRun */
+        MatchupRun: {
+            /** Season */
+            season: number;
+            /** Week */
+            week: number;
+            /**
+             * Week Start
+             * Format: date
+             */
+            week_start: string;
+            /**
+             * Week End
+             * Format: date
+             */
+            week_end: string;
+            /**
+             * Run At
+             * Format: date-time
+             */
+            run_at: string;
+            /**
+             * As Of
+             * Format: date
+             */
+            as_of: string;
+            /** Source */
+            source: string;
+            /** My Team */
+            my_team: string;
+            /** Team */
+            team: string;
+            /** Variance Scale */
+            variance_scale: number;
+            /** Rosters Dirty */
+            rosters_dirty: boolean;
+        };
+        /** MatchupSide */
+        MatchupSide: {
+            /** Actual */
+            actual: number | null;
+            /** Projected */
+            projected: number | null;
+        };
+        /** MatchupStream */
+        MatchupStream: {
+            /** Rank */
+            rank: number;
+            add: components["schemas"]["PlayerRef"];
+            drop: components["schemas"]["PlayerRef"];
+            /** Add Games */
+            add_games: number;
+            /** Delta */
+            delta: number;
+            /** Gain Cat */
+            gain_cat: string | null;
+            /** Loss Cat */
+            loss_cat: string | null;
         };
         /** Meta */
         Meta: {
@@ -874,6 +1011,56 @@ export interface operations {
                 };
             };
             /** @description No league rosters, team or valuations */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Database unreachable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDetail"];
+                };
+            };
+        };
+    };
+    matchup_api_matchup_get: {
+        parameters: {
+            query?: {
+                season?: number | null;
+                team?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Matchup"];
+                };
+            };
+            /** @description No matchup or team */
             404: {
                 headers: {
                     [name: string]: unknown;
