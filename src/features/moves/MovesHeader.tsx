@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import { seasonLabel } from "@/features/valuation/format";
 import { isStale } from "./format";
 import type { Moves } from "./queries";
@@ -8,6 +8,7 @@ function Notice({ children }: { children: ReactNode }) {
 }
 
 export function MovesHeader({ run }: { run: Moves["run"] }) {
+  const [now] = useState(() => Date.now());
   return (
     <div className="space-y-2">
       <p className="text-sm text-muted-foreground">
@@ -17,7 +18,7 @@ export function MovesHeader({ run }: { run: Moves["run"] }) {
         {" · "}k = {run.variance_scale}
       </p>
       {run.rosters_dirty && <Notice>名單檔有未 commit 的修改</Notice>}
-      {isStale(run.run_at, Date.now()) && <Notice>建議可能過時</Notice>}
+      {isStale(run.run_at, now) && <Notice>建議可能過時</Notice>}
     </div>
   );
 }

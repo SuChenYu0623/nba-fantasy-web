@@ -8,6 +8,7 @@ export const viewOf = (request: Request) => new URL(request.url).searchParams.ge
 
 // 預設：開季前，該季沒有季中快照。
 export const server = setupServer(
+  http.get(`${API}/api/valuations/meta`, () => HttpResponse.json(VALUATIONS.meta)),
   http.get(`${API}/api/valuations`, ({ request }) =>
     viewOf(request) === "inseason"
       ? HttpResponse.json({ detail: "season 2027 has no in-season snapshot yet" }, { status: 404 })
@@ -24,6 +25,8 @@ export const server = setupServer(
 /** 該季已有季中快照：省略 view 時回季中。 */
 export function withInseason() {
   server.use(
+    http.get(`${API}/api/valuations/meta`, ({ request }) =>
+      HttpResponse.json(viewOf(request) === "preseason" ? PRESEASON_WITH_SNAPSHOT.meta : INSEASON.meta)),
     http.get(`${API}/api/valuations`, ({ request }) =>
       HttpResponse.json(viewOf(request) === "preseason" ? PRESEASON_WITH_SNAPSHOT : INSEASON)),
     http.get(`${API}/api/valuations/:playerId/history`, ({ params }) =>

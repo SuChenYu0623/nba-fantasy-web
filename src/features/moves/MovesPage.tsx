@@ -1,10 +1,29 @@
+import { type ReactNode, useState } from "react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { PlayerDrawer } from "@/features/valuation/PlayerDrawer";
+import { useValuationMeta } from "@/features/valuation/queries";
+import { MissingList } from "./MissingList";
 import { MovesHeader } from "./MovesHeader";
 import { MyTeamCard } from "./MyTeamCard";
 import { useMoves } from "./queries";
+import { TradesSection } from "./TradesSection";
+import { WaiverTable } from "./WaiverTable";
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="space-y-2">
+      <h2 className="font-semibold">{title}</h2>
+      {children}
+    </section>
+  );
+}
 
 export function MovesPage() {
   const { data, error } = useMoves();
+  const season = data?.run.season;
+  // 詳細面板預設季中、沒有快照則季前：取 API 對該季的預設檢視。
+  const { data: meta } = useValuationMeta(season);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
 
   return (
     <div className="h-full space-y-6 overflow-y-auto p-4">
@@ -21,8 +40,20 @@ export function MovesPage() {
         <>
           <MovesHeader run={data.run} />
           <MyTeamCard run={data.run} />
+          <Section title="Waiver 建議">
+            <WaiverTable rows={data.waiver} onSelect={setSelectedId} />
+          </Section>
+          <Section title="交易建議">
+            <TradesSection trades={data.trades} onSelect={setSelectedId} />
+          </Section>
+          {data.missing.length > 0 && (
+            <Section title="找不到預測的球員">
+              <MissingList rows={data.missing} onSelect={setSelectedId} />
+            </Section>
+          )}
         </>
       )}
+      <PlayerDrawer playerId={selectedId} season={season} view={meta?.view} onClose={() => setSelectedId(null)} />
     </div>
   );
 }

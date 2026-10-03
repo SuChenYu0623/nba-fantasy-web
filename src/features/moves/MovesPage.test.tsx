@@ -1,12 +1,16 @@
 import { screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw/http";
 import { describe, expect, it } from "vitest";
 import { MOVES } from "@/test/fixtures";
 import { renderAt } from "@/test/render";
-import { API, server } from "@/test/server";
+import { API, server, withInseason } from "@/test/server";
 
 const withRun = (run: Partial<typeof MOVES.run>) =>
   server.use(http.get(`${API}/api/moves`, () => HttpResponse.json({ ...MOVES, run: { ...MOVES.run, ...run } })));
+
+const rowTexts = (table: HTMLElement, index: number) =>
+  within(within(table).getAllByRole("row")[index]).getAllByRole("cell").map((c) => c.textContent);
 
 describe("MovesPage", () => {
   it("shows a skeleton, then the source, k and expected wins", async () => {
@@ -60,5 +64,68 @@ describe("MovesPage", () => {
     server.use(http.get(`${API}/api/moves`, () => HttpResponse.error()));
     renderAt("/moves");
     expect(await screen.findByRole("alert")).toHaveTextContent(`無法連線到 API（${API}）`);
+  });
+
+  it("lists waiver suggestions in API order with dash for null categories", async () => {
+    renderAt("/moves");
+    const table = await screen.findByRole("table", { name: "Waiver 建議" });
+    expect(within(table).getAllByRole("columnheader").map((h) => h.textContent))
+      .toEqual(["撿", "丟", "ΔE", "改善最多", "變差最多"]);
+    expect(rowTexts(table, 1)).toEqual(["Guard GuyBOS", "Free Agent", "+0.31", "BLK", "—"]);
+  });
+
+  it("shows trades with player names and unknown ids", async () => {
+    renderAt("/moves");
+    const table = await screen.findByRole("table", { name: "交易建議（全部）" });
+    expect(within(table).getAllByRole("columnheader").map((h) => h.textContent))
+      .toEqual(["對象", "給出", "收到", "補入", "丟掉", "ΔE", "改善最多", "變差最多", "金額差"]);
+    expect(rowTexts(table, 1))
+      .toEqual(["Rival", "Guard GuyBOS", "Nikola JokićDEN999", "—", "Free Agent", "+0.42", "AST", "TO", "+$8"]);
+    expect(within(table).getByRole("button", { name: "999" })).toBeInTheDocument();
+  });
+
+  it("switches to the near-even tab", async () => {
+    const user = userEvent.setup();
+    renderAt("/moves");
+    await screen.findByRole("table", { name: "交易建議（全部）" });
+    await user.click(screen.getByRole("tab", { name: "接近等值（≤ +$5）" }));
+    const table = await screen.findByRole("table", { name: "交易建議（接近等值）" });
+    expect(rowTexts(table, 1))
+      .toEqual(["Bench Mob", "Free Agent", "Guard GuyBOS", "Nikola JokićDEN", "—", "+0.05", "—", "—", "+$3"]);
+    expect(screen.queryByRole("table", { name: "交易建議（全部）" })).not.toBeInTheDocument();
+  });
+
+  it("lists players without projections", async () => {
+    renderAt("/moves");
+    const table = await screen.findByRole("table", { name: "找不到預測的球員" });
+    expect(rowTexts(table, 1)).toEqual(["999", "Rival"]);
+  });
+
+  it("empty run shows no-suggestion messages", async () => {
+    server.use(http.get(`${API}/api/moves`, () =>
+      HttpResponse.json({ ...MOVES, waiver: [], trades: { main: [], near_even: [] }, missing: [] })));
+    renderAt("/moves");
+    expect(await screen.findAllByText("沒有建議")).toHaveLength(2);
+    expect(screen.queryByRole("table")).not.toBeInTheDocument();
+    expect(screen.queryByText("找不到預測的球員")).not.toBeInTheDocument();
+  });
+
+  it("clicking a player name opens the preseason drawer without a trend", async () => {
+    const user = userEvent.setup();
+    renderAt("/moves");
+    await user.click((await screen.findAllByRole("button", { name: "Nikola Jokić" }))[0]);
+    const dialog = await screen.findByRole("dialog");
+    expect(await within(dialog).findByText("27.1")).toBeInTheDocument();
+    expect(within(dialog).getByRole("heading", { name: /Nikola Jokić/ })).toBeInTheDocument();
+    expect(within(dialog).queryByText("估值走勢")).not.toBeInTheDocument();
+  });
+
+  it("drawer from the moves page is in-season when a snapshot exists", async () => {
+    withInseason();
+    const user = userEvent.setup();
+    renderAt("/moves");
+    await user.click((await screen.findAllByRole("button", { name: "Nikola Jokić" }))[0]);
+    const dialog = await screen.findByRole("dialog");
+    expect(await within(dialog).findByRole("figure", { name: "估值走勢圖" })).toBeInTheDocument();
   });
 });
