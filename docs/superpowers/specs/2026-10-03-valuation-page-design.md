@@ -87,6 +87,7 @@
 - 每場數據：PTS、REB、AST、ST、BLK、TO、3PTM；FG（投進／出手／命中率）、FT（同）、3P（同）；DD 機率（百分比）。命中率為 `null` 時顯示「—」。
 - 11 類分數（同表格配色）。
 - 可用關閉按鈕或 Esc 關閉；面板開啟時表格仍可捲動、點擊其他列會切換內容。
+- 季中模式：「預測」顯示「剩餘 N 場」，並加估值走勢圖（`GET /api/valuations/{player_id}/history`）；快照少於 2 天時顯示「資料累積中」。見 `2026-10-03-inseason-moves-web-design.md` §5.1。
 
 ### 4.5 狀態
 
@@ -109,7 +110,7 @@ nba-fantasy-web/
 │   ├── main.tsx
 │   ├── app/                   # Layout（leftNav ＋ Outlet）、navItems、routes
 │   ├── api/                   # schema.d.ts（產生）、client.ts（openapi-fetch、錯誤訊息轉換 unwrap）
-│   ├── components/ui/         # shadcn/ui 元件
+│   ├── components/ui/         # shadcn/ui 元件（chart 使用 Recharts）
 │   └── features/valuation/
 │       ├── ValuationPage.tsx
 │       ├── ValuationTable.tsx
@@ -117,6 +118,7 @@ nba-fantasy-web/
 │       ├── MetaBar.tsx
 │       ├── ViewToggle.tsx
 │       ├── PlayerDrawer.tsx
+│       ├── ValueTrend.tsx
 │       ├── queries.ts         # TanStack Query hooks
 │       ├── filters.ts         # 篩選與搜尋（純函式）
 │       └── format.ts          # 數字、金額、分數配色（純函式）

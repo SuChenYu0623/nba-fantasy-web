@@ -1,6 +1,6 @@
 import { http, HttpResponse } from "msw/http";
 import { setupServer } from "msw/node";
-import { DETAILS, INSEASON, PRESEASON_WITH_SNAPSHOT, VALUATIONS } from "./fixtures";
+import { DETAILS, HISTORY, INSEASON, PRESEASON_WITH_SNAPSHOT, VALUATIONS } from "./fixtures";
 
 export const API = "http://api.test";
 
@@ -25,5 +25,7 @@ export function withInseason() {
   server.use(
     http.get(`${API}/api/valuations`, ({ request }) =>
       HttpResponse.json(viewOf(request) === "preseason" ? PRESEASON_WITH_SNAPSHOT : INSEASON)),
+    http.get(`${API}/api/valuations/:playerId/history`, ({ params }) =>
+      HttpResponse.json(HISTORY[params.playerId as string] ?? [])),
   );
 }

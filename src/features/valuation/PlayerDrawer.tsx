@@ -2,17 +2,19 @@ import { useState } from "react";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CATEGORY_LABELS, formatDollars, formatPct, formatScore, formatStat, scoreBackground } from "./format";
-import { usePlayerDetail } from "./queries";
+import { type PlayerDetail, usePlayerDetail, type View } from "./queries";
+import { ValueTrend } from "./ValueTrend";
 
-export function PlayerDrawer({ playerId, season, onClose }: {
+export function PlayerDrawer({ playerId, season, view, onClose }: {
   playerId: string | null;
   season: number | undefined;
+  view: View | undefined;
   onClose: () => void;
 }) {
   // 關閉動畫期間 playerId 已是 null；保留最後一位，避免骨架畫面閃現。
   const [shownId, setShownId] = useState(playerId);
   if (playerId !== null && playerId !== shownId) setShownId(playerId);
-  const { data, error, isPending } = usePlayerDetail(shownId, season);
+  const { data, error, isPending } = usePlayerDetail(shownId, season, view);
 
   return (
     <Sheet open={playerId !== null} onOpenChange={(open) => !open && onClose()} modal={false}>
@@ -36,14 +38,14 @@ export function PlayerDrawer({ playerId, season, onClose }: {
             {Array.from({ length: 8 }, (_, i) => <Skeleton key={i} className="h-5 w-full" />)}
           </div>
         ) : (
-          <Detail detail={data} />
+          <Detail detail={data} season={season} view={view} />
         )}
       </SheetContent>
     </Sheet>
   );
 }
 
-function Detail({ detail }: { detail: NonNullable<ReturnType<typeof usePlayerDetail>["data"]> }) {
+function Detail({ detail, season, view }: { detail: PlayerDetail; season: number | undefined; view: View | undefined }) {
   const { valuation: v, projection: p } = detail;
   const g = p.per_game;
   const counting: [string, number][] = [
@@ -65,10 +67,12 @@ function Detail({ detail }: { detail: NonNullable<ReturnType<typeof usePlayerDet
       <section>
         <h3 className="mb-1 font-medium">預測</h3>
         <p>
-          每場 {formatStat(p.minutes)} 分鐘 · {Math.round(p.games)} 場
+          每場 {formatStat(p.minutes)} 分鐘 · {view === "inseason" ? "剩餘 " : ""}{Math.round(p.games)} 場
           {p.adjusted ? "（已人工調整）" : ""}
         </p>
       </section>
+
+      {view === "inseason" && <ValueTrend playerId={v.player_id} season={season} />}
 
       <section>
         <h3 className="mb-1 font-medium">每場數據</h3>

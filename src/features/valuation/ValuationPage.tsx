@@ -62,7 +62,12 @@ export function ValuationPage() {
           </div>
         </>
       )}
-      <PlayerDrawer playerId={selectedId} season={data?.meta.season} onClose={() => setSelectedId(null)} />
+      <PlayerDrawer
+        playerId={selectedId}
+        season={data?.meta.season}
+        view={data?.meta.view}
+        onClose={() => setSelectedId(null)}
+      />
     </div>
   );
 }

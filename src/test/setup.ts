@@ -12,7 +12,7 @@ afterEach(() => {
 });
 afterAll(() => server.close());
 
-// jsdom 沒有 ResizeObserver，Radix tooltip 需要它。
+// jsdom 沒有 ResizeObserver；Radix tooltip 與 Recharts 的 ResponsiveContainer 需要它。
 globalThis.ResizeObserver ??= class {
   observe() {}
   unobserve() {}

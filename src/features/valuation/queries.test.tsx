@@ -4,7 +4,7 @@ import { http, HttpResponse } from "msw/http";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 import { API, server, viewOf } from "@/test/server";
-import { usePlayerDetail, useValuations } from "./queries";
+import { usePlayerDetail, usePlayerHistory, useValuations } from "./queries";
 
 function wrapper({ children }: { children: ReactNode }) {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -63,5 +63,13 @@ describe("queries", () => {
     const { result } = renderHook(() => useValuations("preseason"), { wrapper });
     await waitFor(() => expect(result.current.isError).toBe(true));
     expect(seen).toEqual(["preseason"]);
+  });
+
+  it("loads a player's value history", async () => {
+    server.use(http.get(`${API}/api/valuations/:playerId/history`, () =>
+      HttpResponse.json([{ as_of: "2026-11-03", dollars: 41.9, rank: 1, total: 9.5 }])));
+    const { result } = renderHook(() => usePlayerHistory("jok", 2027), { wrapper });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data).toEqual([{ as_of: "2026-11-03", dollars: 41.9, rank: 1, total: 9.5 }]);
   });
 });

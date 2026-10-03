@@ -1,4 +1,4 @@
-import type { PlayerDetail, ValuationList } from "@/features/valuation/queries";
+import type { HistoryPoint, PlayerDetail, ValuationList } from "@/features/valuation/queries";
 
 const zero = { fg_pct: 0, ft_pct: 0, tpm: 0, tp_pct: 0, pts: 0, reb: 0, ast: 0, stl: 0, blk: 0, tov: 0, dd: 0 };
 
@@ -44,4 +44,12 @@ export const DETAILS: Record<string, PlayerDetail> = {
       fgm: 6.0, fga: 14.0, fg_pct: 6 / 14, ftm: 0, fta: 0, ft_pct: null,
       tpa: 6.5, tp_pct: 2.5 / 6.5, dd_rate: 0.05 } },
   },
+};
+
+export const HISTORY: Record<string, HistoryPoint[]> = {
+  jok: [
+    { as_of: "2026-11-02", dollars: 40.0, rank: 1, total: 9.0 },
+    { as_of: "2026-11-03", dollars: 41.9, rank: 1, total: 9.5 },
+  ],
+  guard: [{ as_of: "2026-11-03", dollars: 10.2, rank: 2, total: 3.0 }],
 };

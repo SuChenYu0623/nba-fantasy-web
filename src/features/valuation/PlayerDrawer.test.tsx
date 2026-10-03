@@ -1,7 +1,10 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { http, HttpResponse } from "msw/http";
 import { describe, expect, it } from "vitest";
+import { DETAILS } from "@/test/fixtures";
 import { renderAt } from "@/test/render";
+import { API, server, viewOf, withInseason } from "@/test/server";
 
 async function openPlayer(user: ReturnType<typeof userEvent.setup>, name: string) {
   await user.click(await screen.findByText(name));
@@ -59,5 +62,47 @@ describe("PlayerDrawer", () => {
     renderAt("/valuations");
     const dialog = await openPlayer(user, "Free Agent");
     expect(await within(dialog).findByRole("alert")).toHaveTextContent("player fa has no valuation for season 2027");
+  });
+
+  it("in-season mode shows remaining games and the value trend chart", async () => {
+    withInseason();
+    const user = userEvent.setup();
+    renderAt("/valuations");
+    const dialog = await openPlayer(user, "Nikola Jokić");
+    expect(await within(dialog).findByRole("figure", { name: "估值走勢圖" })).toBeInTheDocument();
+    expect(within(dialog).getByText(/剩餘 70 場/)).toBeInTheDocument();
+    expect(within(dialog).queryByText("資料累積中")).not.toBeInTheDocument();
+  });
+
+  it("fewer than two snapshots shows the accumulating message", async () => {
+    withInseason();
+    const user = userEvent.setup();
+    renderAt("/valuations");
+    const dialog = await openPlayer(user, "Guard Guy");
+    expect(await within(dialog).findByText("資料累積中")).toBeInTheDocument();
+    expect(within(dialog).queryByRole("figure", { name: "估值走勢圖" })).not.toBeInTheDocument();
+  });
+
+  it("preseason mode has no trend section", async () => {
+    const user = userEvent.setup();
+    renderAt("/valuations");
+    const dialog = await openPlayer(user, "Nikola Jokić");
+    expect(await within(dialog).findByText("27.1")).toBeInTheDocument();
+    expect(within(dialog).queryByText("估值走勢")).not.toBeInTheDocument();
+    expect(within(dialog).queryByText(/剩餘/)).not.toBeInTheDocument();
+  });
+
+  it("requests the detail in the current view", async () => {
+    withInseason();
+    const seen: (string | null)[] = [];
+    server.use(http.get(`${API}/api/valuations/:playerId`, ({ request }) => {
+      seen.push(viewOf(request));
+      return HttpResponse.json(DETAILS.jok);
+    }));
+    const user = userEvent.setup();
+    renderAt("/valuations");
+    const dialog = await openPlayer(user, "Nikola Jokić");
+    expect(await within(dialog).findByText("27.1")).toBeInTheDocument();
+    expect(seen).toEqual(["inseason"]);
   });
 });
