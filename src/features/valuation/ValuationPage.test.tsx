@@ -1,8 +1,9 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { delay } from "msw";
 import { http, HttpResponse } from "msw/http";
 import { describe, expect, it } from "vitest";
-import { VALUATIONS } from "@/test/fixtures";
+import { INSEASON, PRESEASON_WITH_SNAPSHOT, VALUATIONS } from "@/test/fixtures";
 import { renderAt } from "@/test/render";
 import { API, server, viewOf, withInseason } from "@/test/server";
 
@@ -167,6 +168,34 @@ describe("ValuationPage", () => {
     expect(screen.queryByRole("columnheader", { name: /剩餘金額/ })).not.toBeInTheDocument();
     expect(screen.queryByRole("columnheader", { name: /已出賽/ })).not.toBeInTheDocument();
     expect(screen.queryByText(/快照/)).not.toBeInTheDocument();
+  });
+
+  it("resets to the default sort when the sorted column is gone after switching view", async () => {
+    withInseason();
+    const user = userEvent.setup();
+    renderAt("/valuations");
+    await screen.findByText("$42");
+    await user.click(within(screen.getByRole("columnheader", { name: /已出賽/ })).getByRole("button"));
+    expect(screen.getByRole("columnheader", { name: /已出賽/ })).toHaveAttribute("aria-sort", expect.stringMatching(/ascending|descending/));
+    await user.click(screen.getByRole("button", { name: "季前" }));
+    await screen.findByText("$84");
+    expect(screen.getByRole("columnheader", { name: /金額/ })).toHaveAttribute("aria-sort", "descending");
+  });
+
+  it("keeps the previous table while the other view loads", async () => {
+    withInseason();
+    server.use(http.get(`${API}/api/valuations`, async ({ request }) => {
+      if (viewOf(request) === "preseason") await delay(200);
+      return HttpResponse.json(viewOf(request) === "preseason" ? PRESEASON_WITH_SNAPSHOT : INSEASON);
+    }));
+    const user = userEvent.setup();
+    renderAt("/valuations");
+    await screen.findByText("$42");
+    await user.click(screen.getByRole("button", { name: "季前" }));
+    expect(screen.getByRole("button", { name: "季前" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByText("$42")).toBeInTheDocument();
+    expect(screen.queryByRole("status", { name: "載入中" })).not.toBeInTheDocument();
+    expect(await screen.findByText("$84")).toBeInTheDocument();
   });
 
   it("keeps the view from the URL", async () => {

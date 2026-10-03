@@ -6,7 +6,7 @@ import { SimpleTable, Td } from "./SimpleTable";
 
 const HEADERS = ["對象", "給出", "收到", "補入", "丟掉", "ΔE", "改善最多", "變差最多", "金額差"];
 
-function TradeTable({ label, rows, onSelect }: { label: string; rows: TradeMove[]; onSelect: (playerId: string) => void }) {
+function TradeTable({ label, rows, onSelect }: { label: string; rows: TradeMove[]; onSelect?: (playerId: string) => void }) {
   if (rows.length === 0) return <p className="text-sm text-muted-foreground">沒有建議</p>;
   return (
     <SimpleTable label={label} headers={HEADERS}>
@@ -27,7 +27,7 @@ function TradeTable({ label, rows, onSelect }: { label: string; rows: TradeMove[
   );
 }
 
-export function TradesSection({ trades, onSelect }: { trades: Moves["trades"]; onSelect: (playerId: string) => void }) {
+export function TradesSection({ trades, onSelect }: { trades: Moves["trades"]; onSelect?: (playerId: string) => void }) {
   return (
     <Tabs defaultValue="main">
       <TabsList>

@@ -3,7 +3,7 @@ import { PlayerName } from "./PlayerName";
 import type { Moves } from "./queries";
 import { SimpleTable, Td } from "./SimpleTable";
 
-export function WaiverTable({ rows, onSelect }: { rows: Moves["waiver"]; onSelect: (playerId: string) => void }) {
+export function WaiverTable({ rows, onSelect }: { rows: Moves["waiver"]; onSelect?: (playerId: string) => void }) {
   if (rows.length === 0) return <p className="text-sm text-muted-foreground">沒有建議</p>;
   return (
     <SimpleTable label="Waiver 建議" headers={["撿", "丟", "ΔE", "改善最多", "變差最多"]}>

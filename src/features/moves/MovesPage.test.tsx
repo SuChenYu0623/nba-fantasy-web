@@ -1,8 +1,9 @@
 import { screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { delay } from "msw";
 import { http, HttpResponse } from "msw/http";
 import { describe, expect, it } from "vitest";
-import { MOVES } from "@/test/fixtures";
+import { MOVES, VALUATIONS } from "@/test/fixtures";
 import { renderAt } from "@/test/render";
 import { API, server, withInseason } from "@/test/server";
 
@@ -81,7 +82,8 @@ describe("MovesPage", () => {
       .toEqual(["對象", "給出", "收到", "補入", "丟掉", "ΔE", "改善最多", "變差最多", "金額差"]);
     expect(rowTexts(table, 1))
       .toEqual(["Rival", "Guard GuyBOS", "Nikola JokićDEN999", "—", "Free Agent", "+0.42", "AST", "TO", "+$8"]);
-    expect(within(table).getByRole("button", { name: "999" })).toBeInTheDocument();
+    expect(within(table).queryByRole("button", { name: "999" })).not.toBeInTheDocument();
+    expect(await within(table).findByRole("button", { name: "Nikola Jokić" })).toBeInTheDocument();
   });
 
   it("switches to the near-even tab", async () => {
@@ -99,6 +101,7 @@ describe("MovesPage", () => {
     renderAt("/moves");
     const table = await screen.findByRole("table", { name: "找不到預測的球員" });
     expect(rowTexts(table, 1)).toEqual(["999", "Rival"]);
+    expect(within(table).queryByRole("button")).not.toBeInTheDocument();
   });
 
   it("empty run shows no-suggestion messages", async () => {
@@ -108,6 +111,33 @@ describe("MovesPage", () => {
     expect(await screen.findAllByText("沒有建議")).toHaveLength(2);
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
     expect(screen.queryByText("找不到預測的球員")).not.toBeInTheDocument();
+  });
+
+  it("names are plain text until the valuation meta has loaded", async () => {
+    server.use(http.get(`${API}/api/valuations/meta`, async () => {
+      await delay(100);
+      return HttpResponse.json(VALUATIONS.meta);
+    }));
+    renderAt("/moves");
+    const table = await screen.findByRole("table", { name: "Waiver 建議" });
+    expect(within(table).getByText("Guard Guy")).toBeInTheDocument();
+    expect(within(table).queryByRole("button")).not.toBeInTheDocument();
+    expect(await within(table).findByRole("button", { name: "Guard Guy" })).toBeInTheDocument();
+  });
+
+  it("names stay plain text when the valuation meta fails", async () => {
+    let hit: () => void;
+    const requested = new Promise<void>((resolve) => { hit = resolve; });
+    server.use(http.get(`${API}/api/valuations/meta`, () => {
+      hit();
+      return HttpResponse.json({ detail: "boom" }, { status: 500 });
+    }));
+    renderAt("/moves");
+    const table = await screen.findByRole("table", { name: "Waiver 建議" });
+    await requested;
+    await delay(50);
+    expect(within(table).getByText("Guard Guy")).toBeInTheDocument();
+    expect(within(table).queryByRole("button")).not.toBeInTheDocument();
   });
 
   it("clicking a player name opens the preseason drawer without a trend", async () => {

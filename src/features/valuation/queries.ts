@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { type ApiError, api, unwrap } from "@/api/client";
 import type { components } from "@/api/schema";
 
@@ -12,6 +12,7 @@ export function useValuations(view?: View) {
   return useQuery<ValuationList, ApiError>({
     queryKey: ["valuations", view ?? null],
     queryFn: () => unwrap(() => api.GET("/api/valuations", { params: { query: { view } } })),
+    placeholderData: keepPreviousData, // 切換檢視時保留舊表，不閃骨架
   });
 }
 

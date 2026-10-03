@@ -21,6 +21,13 @@ export function ValuationPage() {
   const { data, error, isPending } = useValuations(urlView);
   const [filters, setFilters] = useState(DEFAULT_FILTERS);
   const [sorting, setSorting] = useState(DEFAULT_SORTING);
+  // 兩個檢視的欄位不同（已出賽只在季中）；資料換檢視時排序回預設，避免指向不存在的欄位。
+  const dataView = data?.meta.view;
+  const [sortedView, setSortedView] = useState(dataView);
+  if (dataView !== sortedView) {
+    setSortedView(dataView);
+    setSorting(DEFAULT_SORTING);
+  }
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const rows = useMemo(() => (data ? applyFilters(data.players, filters) : EMPTY), [data, filters]);
 
@@ -29,7 +36,7 @@ export function ValuationPage() {
       <div className="flex items-center gap-4">
         <h1 className="text-lg font-semibold">球員估值</h1>
         <ViewToggle
-          view={data?.meta.view ?? urlView}
+          view={urlView ?? data?.meta.view}
           hasInseason={data?.meta.has_inseason}
           onChange={(view) => setSearchParams({ view })}
         />

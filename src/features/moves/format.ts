@@ -9,7 +9,10 @@ export const rateBackground = (rate: number) => scoreBackground((rate - 0.5) * R
 export const categoryLabel = (key: string | null) =>
   key === null ? "—" : (CATEGORY_LABELS.find(([k]) => k === key)?.[1] ?? key);
 
-export const formatDelta = (d: number) => `${d > 0 ? "+" : ""}${d.toFixed(2)}`;
+export function formatDelta(d: number): string {
+  const r = Number(d.toFixed(2));
+  return `${r > 0 ? "+" : ""}${r.toFixed(2)}`;
+}
 
 export function formatDollarDiff(d: number): string {
   const r = Math.round(d);

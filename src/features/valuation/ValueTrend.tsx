@@ -25,7 +25,7 @@ export function ValueTrend({ playerId, season }: { playerId: string; season: num
               <CartesianGrid vertical={false} />
               <XAxis dataKey="as_of" tickLine={false} axisLine={false} tickFormatter={(d: string) => d.slice(5)} />
               <YAxis width={40} tickLine={false} axisLine={false} tickFormatter={(v: number) => formatDollars(v)} />
-              <ChartTooltip content={<ChartTooltipContent />} />
+              <ChartTooltip content={<ChartTooltipContent formatter={(v) => formatDollars(Number(v))} />} />
               <Line dataKey="dollars" type="monotone" stroke="var(--color-dollars)" strokeWidth={2} />
             </LineChart>
           </ChartContainer>

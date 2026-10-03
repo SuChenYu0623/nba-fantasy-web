@@ -22,6 +22,10 @@ describe("moves format", () => {
     expect(formatDelta(0.31)).toBe("+0.31");
     expect(formatDelta(-0.05)).toBe("-0.05");
     expect(formatDelta(0)).toBe("0.00");
+    expect(formatDelta(0.001)).toBe("0.00");
+    expect(formatDelta(-0.001)).toBe("0.00");
+    expect(formatDelta(-0.004)).toBe("0.00");
+    expect(formatDelta(0.005)).toBe("+0.01");
     expect(formatDollarDiff(7.5)).toBe("+$8");
     expect(formatDollarDiff(-3.4)).toBe("-$3");
     expect(formatDollarDiff(0.2)).toBe("$0");

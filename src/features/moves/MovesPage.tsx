@@ -24,6 +24,8 @@ export function MovesPage() {
   // 詳細面板預設季中、沒有快照則季前：取 API 對該季的預設檢視。
   const { data: meta } = useValuationMeta(season);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  // 檢視未知前不開面板，避免先用錯的檢視取資料。
+  const onSelect = meta ? setSelectedId : undefined;
 
   return (
     <div className="h-full space-y-6 overflow-y-auto p-4">
@@ -41,14 +43,14 @@ export function MovesPage() {
           <MovesHeader run={data.run} />
           <MyTeamCard run={data.run} />
           <Section title="Waiver 建議">
-            <WaiverTable rows={data.waiver} onSelect={setSelectedId} />
+            <WaiverTable rows={data.waiver} onSelect={onSelect} />
           </Section>
           <Section title="交易建議">
-            <TradesSection trades={data.trades} onSelect={setSelectedId} />
+            <TradesSection trades={data.trades} onSelect={onSelect} />
           </Section>
           {data.missing.length > 0 && (
             <Section title="找不到預測的球員">
-              <MissingList rows={data.missing} onSelect={setSelectedId} />
+              <MissingList rows={data.missing} />
             </Section>
           )}
         </>
