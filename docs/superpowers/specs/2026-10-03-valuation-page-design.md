@@ -43,6 +43,7 @@
 ```
 
 - leftNav 的項目由一份設定陣列（名稱、路徑、圖示）產生；新增功能只需加一筆並加一個路由。
+- 目前項目：「球員估值」（`/valuations`）、「交易建議」（`/moves`，見 `2026-10-03-inseason-moves-web-design.md` §5.2）。
 - 路由：`/` 導向 `/valuations`。
 
 ## 4. 估值頁
@@ -125,6 +126,7 @@ nba-fantasy-web/
 └── src/**/*.test.ts(x)
 ```
 
+- `src/features/moves/`：交易建議頁（`/moves`）。
 - `pnpm gen:api`：`openapi-typescript http://127.0.0.1:58000/openapi.json -o src/api/schema.d.ts`（API 需先啟動）。
 
 ## 6. 測試

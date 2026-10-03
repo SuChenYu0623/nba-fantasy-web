@@ -18,4 +18,13 @@ describe("Layout", () => {
     expect(screen.getByRole("heading", { level: 1, name: "球員估值" })).toBeInTheDocument();
     expect(await screen.findByText("Nikola Jokić")).toBeInTheDocument();
   });
+
+  it("clicking 交易建議 shows the moves page", async () => {
+    const user = userEvent.setup();
+    renderAt("/");
+    await user.click(await screen.findByRole("link", { name: /交易建議/ }));
+    expect(screen.getByRole("heading", { level: 1, name: "交易建議" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /交易建議/ })).toHaveAttribute("aria-current", "page");
+    expect(await screen.findByText(/B 季中快照 2026-11-03/)).toBeInTheDocument();
+  });
 });

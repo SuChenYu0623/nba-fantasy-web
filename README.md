@@ -16,6 +16,13 @@ pnpm dev                 # http://127.0.0.1:55173
 
 需要先啟動 `nba-fantasy-api`（見該 repo 的 README）。
 
+## 頁面
+
+| leftNav | 路徑 | 內容 |
+|---|---|---|
+| 球員估值 | `/valuations` | 季前／季中估值表（`?view=preseason` 或 `?view=inseason`）、球員詳細面板與估值走勢 |
+| 交易建議 | `/moves` | 最新一次 `nba-analysis moves` 的結果：我隊戰力、waiver 與交易建議 |
+
 ## 指令
 
 | 指令 | 作用 |
