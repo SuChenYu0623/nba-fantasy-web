@@ -60,7 +60,7 @@ function Detail({ detail, season, view }: { detail: PlayerDetail; season: number
       <SheetHeader className="p-0">
         <SheetTitle>{v.name ?? v.player_id}</SheetTitle>
         <SheetDescription>
-          {v.team ?? "—"} · {v.position ?? "—"} · 排名 {v.rank} · {formatDollars(v.dollars)}
+          {v.team ?? "—"} · {v.position ?? "—"} · 整季排名 {v.rank} · {formatDollars(v.dollars)}
         </SheetDescription>
       </SheetHeader>
 

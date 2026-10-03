@@ -36,7 +36,10 @@ export function MovesPage() {
     <div className="h-full space-y-6 overflow-y-auto p-4">
       <div className="flex items-center gap-4">
         <h1 className="text-lg font-semibold">交易建議</h1>
-        <TeamSelect value={urlTeam ?? data?.run.team} onChange={(team) => setSearchParams({ team })} />
+        <TeamSelect value={urlTeam ?? data?.run.team} onChange={(team) => {
+            setSelectedId(null);
+            setSearchParams({ team });
+          }} />
       </div>
       {error ? (
         <div role="alert" className="rounded-md border border-destructive/50 bg-destructive/10 p-3 text-sm">

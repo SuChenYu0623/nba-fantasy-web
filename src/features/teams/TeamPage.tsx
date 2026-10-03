@@ -50,7 +50,10 @@ export function TeamPage() {
       <div className="flex flex-wrap items-center gap-4">
         <h1 className="text-lg font-semibold">隊伍</h1>
         {/* 換隊時保留 ?mode= */}
-        <TeamSelect value={team} onChange={(t) => navigate({ pathname: teamPath(t), search })} />
+        <TeamSelect value={team} onChange={(t) => {
+            setSelectedId(null);
+            navigate({ pathname: teamPath(t), search });
+          }} />
         <ModeToggle mode={mode} onChange={(m) => setSearchParams({ mode: m })} />
         {data && (
           <p className="text-sm">

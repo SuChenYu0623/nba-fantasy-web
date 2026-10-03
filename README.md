@@ -5,6 +5,7 @@
 
 - `docs/superpowers/specs/2026-10-03-valuation-page-design.md`
 - `docs/superpowers/specs/2026-10-03-inseason-moves-web-design.md`（季中估值、交易建議）
+- `docs/superpowers/specs/2026-10-03-teams-perspective-design.md`（隊伍視角、隊伍頁、每場排名）
 
 ## 安裝與啟動
 

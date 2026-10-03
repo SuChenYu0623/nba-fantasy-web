@@ -1,4 +1,4 @@
-import { screen, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { delay } from "msw";
 import { http, HttpResponse } from "msw/http";
@@ -150,6 +150,15 @@ describe("MovesPage", () => {
     expect(await within(dialog).findByText("27.1")).toBeInTheDocument();
     expect(within(dialog).getByRole("heading", { name: /Nikola Jokić/ })).toBeInTheDocument();
     expect(within(dialog).queryByText("估值走勢")).not.toBeInTheDocument();
+  });
+
+  it("switching team closes the drawer", async () => {
+    const user = userEvent.setup();
+    renderAt("/moves");
+    await user.click((await screen.findAllByRole("button", { name: "Nikola Jokić" }))[0]);
+    await screen.findByRole("dialog");
+    await user.selectOptions(screen.getByRole("combobox", { name: "隊伍" }), "Rival");
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
   });
 
   it("drawer from the moves page is in-season when a snapshot exists", async () => {

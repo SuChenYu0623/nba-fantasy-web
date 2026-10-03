@@ -201,6 +201,16 @@ describe("TeamPage", () => {
     expect(within(dialog).queryByText("估值走勢")).not.toBeInTheDocument();
   });
 
+  it("switching team closes the drawer", async () => {
+    const user = userEvent.setup();
+    renderAt("/teams/Chris");
+    const table = await screen.findByRole("table", { name: "球員" });
+    await user.click(await within(table).findByRole("button", { name: "Nikola Jokić" }));
+    await screen.findByRole("dialog");
+    await user.selectOptions(screen.getByRole("combobox", { name: "隊伍" }), "IU 信徒");
+    await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+  });
+
   it("drawer uses the team page's view", async () => {
     withInseason();
     const seen: (string | null)[] = [];
