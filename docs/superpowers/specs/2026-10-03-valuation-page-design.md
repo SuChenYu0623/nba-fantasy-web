@@ -62,8 +62,8 @@
 | 金額 | `dollars` | `$` ＋ 四捨五入整數；0 顯示「$0」並淡化整列 |
 | 總分 | `total` | 小數 2 位 |
 | FG% FT% 3PTM 3P% PTS REB AST ST BLK TO DD | `categories.*` | 小數 2 位；背景色依分數：正值綠、負值紅，深淺與絕對值成正比，±3 以上取最深 |
-| 分鐘 | `minutes` | 小數 1 位；`adjusted` 為 true 時旁加標記（tooltip「已人工調整」） |
-| 場數 | `games` | 整數 |
+| 分鐘 | `minutes` | 小數 1 位；`adjusted` 為 true 時旁加標記（tooltip「已人工調整」）；`null` 顯示「—」 |
+| 場數 | `games` | 整數；`null` 顯示「—」 |
 
 - 預設排序：金額由高到低；每一欄可點擊切換升冪、降冪（不提供取消排序）；文字欄位以 `localeCompare` 排序。篩選結果為空時排序狀態保留。
 - 表格欄位標頭固定在頂端，捲動時不消失。
