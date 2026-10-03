@@ -105,7 +105,7 @@ nba-fantasy-web/
 ├── src/
 │   ├── main.tsx
 │   ├── app/                   # Layout（leftNav ＋ Outlet）、navItems、routes
-│   ├── api/                   # schema.d.ts（產生）、client.ts（openapi-fetch）
+│   ├── api/                   # schema.d.ts（產生）、client.ts（openapi-fetch、錯誤訊息轉換 unwrap）
 │   ├── components/ui/         # shadcn/ui 元件
 │   └── features/valuation/
 │       ├── ValuationPage.tsx

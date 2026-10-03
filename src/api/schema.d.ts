@@ -72,6 +72,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/valuations/{player_id}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Valuation History
+         * @description 沒有快照或球員不在任何快照中時回空陣列（spec §4）。
+         */
+        get: operations["valuation_history_api_valuations__player_id__history_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/moves": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Moves
+         * @description 該季最新一次 moves_run 的完整結果；球員 ID 展開為 {player_id, name, nba_team}（spec §4）。
+         */
+        get: operations["moves_api_moves_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -118,10 +158,33 @@ export interface components {
             /** Database */
             database: string;
         };
+        /** HistoryPoint */
+        HistoryPoint: {
+            /**
+             * As Of
+             * Format: date
+             */
+            as_of: string;
+            /** Dollars */
+            dollars: number;
+            /** Rank */
+            rank: number;
+            /** Total */
+            total: number;
+        };
         /** Meta */
         Meta: {
             /** Season */
             season: number;
+            /**
+             * View
+             * @enum {string}
+             */
+            view: "preseason" | "inseason";
+            /** As Of */
+            as_of: string | null;
+            /** Has Inseason */
+            has_inseason: boolean;
             /**
              * Method
              * @enum {string}
@@ -140,6 +203,44 @@ export interface components {
             paid_count: number;
             /** Available Seasons */
             available_seasons: number[];
+        };
+        /** MissingPlayer */
+        MissingPlayer: {
+            player: components["schemas"]["PlayerRef"];
+            /** Team */
+            team: string;
+        };
+        /** Moves */
+        Moves: {
+            run: components["schemas"]["MovesRun"];
+            /** Waiver */
+            waiver: components["schemas"]["WaiverMove"][];
+            trades: components["schemas"]["Trades"];
+            /** Missing */
+            missing: components["schemas"]["MissingPlayer"][];
+        };
+        /** MovesRun */
+        MovesRun: {
+            /** Season */
+            season: number;
+            /**
+             * Run At
+             * Format: date-time
+             */
+            run_at: string;
+            /** Source */
+            source: string;
+            /** As Of */
+            as_of: string | null;
+            /** My Team */
+            my_team: string;
+            /** Variance Scale */
+            variance_scale: number;
+            /** Expected Wins */
+            expected_wins: number;
+            category_rates: components["schemas"]["Categories"];
+            /** Rosters Dirty */
+            rosters_dirty: boolean;
         };
         /** PerGame */
         PerGame: {
@@ -181,6 +282,15 @@ export interface components {
             valuation: components["schemas"]["PlayerValuation"];
             projection: components["schemas"]["ProjectionDetail"];
         };
+        /** PlayerRef */
+        PlayerRef: {
+            /** Player Id */
+            player_id: string;
+            /** Name */
+            name: string | null;
+            /** Nba Team */
+            nba_team: string | null;
+        };
         /** PlayerValuation */
         PlayerValuation: {
             /** Rank */
@@ -204,6 +314,10 @@ export interface components {
             games: number | null;
             /** Adjusted */
             adjusted: boolean | null;
+            /** Games Played */
+            games_played: number | null;
+            /** Games Remaining */
+            games_remaining: number | null;
         };
         /** ProjectionDetail */
         ProjectionDetail: {
@@ -214,6 +328,34 @@ export interface components {
             /** Adjusted */
             adjusted: boolean;
             per_game: components["schemas"]["PerGame"];
+        };
+        /** TradeMove */
+        TradeMove: {
+            /** Rank */
+            rank: number;
+            /** Team */
+            team: string;
+            /** Give */
+            give: components["schemas"]["PlayerRef"][];
+            /** Get */
+            get: components["schemas"]["PlayerRef"][];
+            fill: components["schemas"]["PlayerRef"] | null;
+            drop: components["schemas"]["PlayerRef"] | null;
+            /** Delta */
+            delta: number;
+            /** Gain Cat */
+            gain_cat: string | null;
+            /** Loss Cat */
+            loss_cat: string | null;
+            /** Dollar Diff */
+            dollar_diff: number;
+        };
+        /** Trades */
+        Trades: {
+            /** Main */
+            main: components["schemas"]["TradeMove"][];
+            /** Near Even */
+            near_even: components["schemas"]["TradeMove"][];
         };
         /** ValidationError */
         ValidationError: {
@@ -233,6 +375,19 @@ export interface components {
             meta: components["schemas"]["Meta"];
             /** Players */
             players: components["schemas"]["PlayerValuation"][];
+        };
+        /** WaiverMove */
+        WaiverMove: {
+            /** Rank */
+            rank: number;
+            add: components["schemas"]["PlayerRef"];
+            drop: components["schemas"]["PlayerRef"];
+            /** Delta */
+            delta: number;
+            /** Gain Cat */
+            gain_cat: string | null;
+            /** Loss Cat */
+            loss_cat: string | null;
         };
     };
     responses: never;
@@ -276,6 +431,7 @@ export interface operations {
         parameters: {
             query?: {
                 season?: number | null;
+                view?: ("preseason" | "inseason") | null;
             };
             header?: never;
             path?: never;
@@ -325,6 +481,7 @@ export interface operations {
         parameters: {
             query?: {
                 season?: number | null;
+                view?: ("preseason" | "inseason") | null;
             };
             header?: never;
             path?: never;
@@ -374,6 +531,7 @@ export interface operations {
         parameters: {
             query?: {
                 season?: number | null;
+                view?: ("preseason" | "inseason") | null;
             };
             header?: never;
             path: {
@@ -393,6 +551,106 @@ export interface operations {
                 };
             };
             /** @description No valuations */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Database unreachable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDetail"];
+                };
+            };
+        };
+    };
+    valuation_history_api_valuations__player_id__history_get: {
+        parameters: {
+            query?: {
+                season?: number | null;
+            };
+            header?: never;
+            path: {
+                player_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HistoryPoint"][];
+                };
+            };
+            /** @description No valuations */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Database unreachable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDetail"];
+                };
+            };
+        };
+    };
+    moves_api_moves_get: {
+        parameters: {
+            query?: {
+                season?: number | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Moves"];
+                };
+            };
+            /** @description No moves */
             404: {
                 headers: {
                     [name: string]: unknown;

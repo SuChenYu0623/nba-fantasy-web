@@ -4,16 +4,19 @@ const zero = { fg_pct: 0, ft_pct: 0, tpm: 0, tp_pct: 0, pts: 0, reb: 0, ast: 0, 
 
 export const VALUATIONS: ValuationList = {
   meta: {
-    season: 2027, method: "g", params_hash: "c9f533b1e8bf8c28", generated_at: "2026-10-03T07:17:56Z",
+    season: 2027, view: "preseason", as_of: null, has_inseason: false,
+    method: "g", params_hash: "c9f533b1e8bf8c28", generated_at: "2026-10-03T07:17:56Z",
     player_count: 3, paid_count: 2, available_seasons: [2027],
   },
   players: [
     { rank: 3, player_id: "fa", name: "Free Agent", team: null, position: null, dollars: 0, total: -1.0,
-      categories: zero, minutes: 10.0, games: 20.0, adjusted: false },
+      categories: zero, minutes: 10.0, games: 20.0, adjusted: false, games_played: null, games_remaining: null },
     { rank: 1, player_id: "jok", name: "Nikola Jokić", team: "DEN", position: "C", dollars: 83.8, total: 10.7,
-      categories: { ...zero, reb: 2.1, dd: 3.3, tov: -1.4 }, minutes: 34.6, games: 70.1, adjusted: false },
+      categories: { ...zero, reb: 2.1, dd: 3.3, tov: -1.4 }, minutes: 34.6, games: 70.1, adjusted: false,
+      games_played: null, games_remaining: null },
     { rank: 2, player_id: "guard", name: "Guard Guy", team: "BOS", position: "G", dollars: 20.4, total: 3.0,
-      categories: { ...zero, tpm: 1.5 }, minutes: 30.0, games: 75.0, adjusted: true },
+      categories: { ...zero, tpm: 1.5 }, minutes: 30.0, games: 75.0, adjusted: true,
+      games_played: null, games_remaining: null },
   ],
 };
 
