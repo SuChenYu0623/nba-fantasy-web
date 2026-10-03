@@ -1,0 +1,46 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { renderHook, waitFor } from "@testing-library/react";
+import { http, HttpResponse } from "msw/http";
+import type { ReactNode } from "react";
+import { describe, expect, it } from "vitest";
+import { API, server } from "@/test/server";
+import { usePlayerDetail, useValuations } from "./queries";
+
+function wrapper({ children }: { children: ReactNode }) {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return <QueryClientProvider client={client}>{children}</QueryClientProvider>;
+}
+
+describe("queries", () => {
+  it("loads valuations", async () => {
+    const { result } = renderHook(() => useValuations(), { wrapper });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data?.players).toHaveLength(3);
+  });
+
+  it("surfaces the API detail message on 404", async () => {
+    server.use(http.get(`${API}/api/valuations`, () =>
+      HttpResponse.json({ detail: "season 2028 has no valuations; run nba-analysis value --season 2028" }, { status: 404 })));
+    const { result } = renderHook(() => useValuations(), { wrapper });
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(result.current.error?.message).toBe("season 2028 has no valuations; run nba-analysis value --season 2028");
+  });
+
+  it("reports a connection message when the API is unreachable", async () => {
+    server.use(http.get(`${API}/api/valuations`, () => HttpResponse.error()));
+    const { result } = renderHook(() => useValuations(), { wrapper });
+    await waitFor(() => expect(result.current.isError).toBe(true));
+    expect(result.current.error?.message).toBe(`無法連線到 API（${API}）`);
+  });
+
+  it("does not fetch a detail without a player", () => {
+    const { result } = renderHook(() => usePlayerDetail(null, 2027), { wrapper });
+    expect(result.current.fetchStatus).toBe("idle");
+  });
+
+  it("loads a player detail", async () => {
+    const { result } = renderHook(() => usePlayerDetail("jok", 2027), { wrapper });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data?.projection.per_game.pts).toBe(27.1);
+  });
+});

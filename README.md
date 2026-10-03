@@ -19,6 +19,7 @@ pnpm dev                 # http://127.0.0.1:55173
 |---|---|
 | `pnpm dev` | 開發伺服器（port 55173） |
 | `pnpm test` | Vitest |
+| `pnpm lint` | oxlint |
 | `pnpm build` | 型別檢查 ＋ 打包 |
 | `pnpm gen:api` | 由執行中的 API（`/openapi.json`）重新產生 `src/api/schema.d.ts` |
 

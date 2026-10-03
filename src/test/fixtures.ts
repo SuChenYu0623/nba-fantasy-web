@@ -1,0 +1,35 @@
+import type { PlayerDetail, ValuationList } from "@/features/valuation/queries";
+
+const zero = { fg_pct: 0, ft_pct: 0, tpm: 0, tp_pct: 0, pts: 0, reb: 0, ast: 0, stl: 0, blk: 0, tov: 0, dd: 0 };
+
+export const VALUATIONS: ValuationList = {
+  meta: {
+    season: 2027, method: "g", params_hash: "c9f533b1e8bf8c28", generated_at: "2026-10-03T07:17:56Z",
+    player_count: 3, paid_count: 2, available_seasons: [2027],
+  },
+  players: [
+    { rank: 1, player_id: "jok", name: "Nikola Jokić", team: "DEN", position: "C", dollars: 83.8, total: 10.7,
+      categories: { ...zero, reb: 2.1, dd: 3.3, tov: -1.4 }, minutes: 34.6, games: 70.1, adjusted: false },
+    { rank: 2, player_id: "guard", name: "Guard Guy", team: "BOS", position: "G", dollars: 20.4, total: 3.0,
+      categories: { ...zero, tpm: 1.5 }, minutes: 30.0, games: 75.0, adjusted: true },
+    { rank: 3, player_id: "fa", name: "Free Agent", team: null, position: null, dollars: 0, total: -1.0,
+      categories: zero, minutes: 10.0, games: 20.0, adjusted: false },
+  ],
+};
+
+export const DETAILS: Record<string, PlayerDetail> = {
+  jok: {
+    valuation: VALUATIONS.players[0],
+    projection: { minutes: 34.6, games: 70.1, adjusted: false, per_game: {
+      pts: 27.1, reb: 12.4, ast: 9.8, stl: 1.4, blk: 0.8, tov: 3.1, tpm: 1.2,
+      fgm: 10.6, fga: 18.2, fg_pct: 10.6 / 18.2, ftm: 4.7, fta: 5.6, ft_pct: 4.7 / 5.6,
+      tpa: 3.3, tp_pct: 1.2 / 3.3, dd_rate: 0.81 } },
+  },
+  guard: {
+    valuation: VALUATIONS.players[1],
+    projection: { minutes: 30.0, games: 75.0, adjusted: true, per_game: {
+      pts: 18.0, reb: 3.0, ast: 6.0, stl: 1.0, blk: 0.2, tov: 2.0, tpm: 2.5,
+      fgm: 6.0, fga: 14.0, fg_pct: 6 / 14, ftm: 0, fta: 0, ft_pct: null,
+      tpa: 6.5, tp_pct: 2.5 / 6.5, dd_rate: 0.05 } },
+  },
+};
