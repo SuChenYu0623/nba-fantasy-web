@@ -1,6 +1,6 @@
 import { http, HttpResponse } from "msw/http";
 import { setupServer } from "msw/node";
-import { DETAILS, HISTORY, INSEASON, MOVES, PRESEASON_WITH_SNAPSHOT, VALUATIONS } from "./fixtures";
+import { DETAILS, HISTORY, INSEASON, MOVES, PRESEASON_WITH_SNAPSHOT, TEAMS, VALUATIONS } from "./fixtures";
 
 export const API = "http://api.test";
 
@@ -19,7 +19,12 @@ export const server = setupServer(
       ? HttpResponse.json(detail)
       : HttpResponse.json({ detail: `player ${params.playerId} has no valuation for season 2027` }, { status: 404 });
   }),
-  http.get(`${API}/api/moves`, () => HttpResponse.json(MOVES)),
+  // 回應的 run.team 跟著請求的 team（省略時為 MOVES 的 Chris），模擬 API 依隊伍回傳。
+  http.get(`${API}/api/moves`, ({ request }) => {
+    const team = new URL(request.url).searchParams.get("team");
+    return HttpResponse.json(team ? { ...MOVES, run: { ...MOVES.run, team } } : MOVES);
+  }),
+  http.get(`${API}/api/teams`, () => HttpResponse.json(TEAMS)),
 );
 
 /** 該季已有季中快照：省略 view 時回季中。 */

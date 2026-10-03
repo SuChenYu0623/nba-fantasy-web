@@ -3,6 +3,7 @@ import { renderHook, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw/http";
 import type { ReactNode } from "react";
 import { describe, expect, it } from "vitest";
+import { MOVES } from "@/test/fixtures";
 import { API, server } from "@/test/server";
 import { useMoves } from "./queries";
 
@@ -24,5 +25,16 @@ describe("moves queries", () => {
     const { result } = renderHook(() => useMoves(), { wrapper });
     await waitFor(() => expect(result.current.isError).toBe(true));
     expect(result.current.error?.message).toBe("no moves for season 2027; run nba-analysis moves --season 2027");
+  });
+
+  it("passes the team to the API", async () => {
+    const seen: (string | null)[] = [];
+    server.use(http.get(`${API}/api/moves`, ({ request }) => {
+      seen.push(new URL(request.url).searchParams.get("team"));
+      return HttpResponse.json(MOVES);
+    }));
+    const { result } = renderHook(() => useMoves("Rival"), { wrapper });
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(seen).toEqual(["Rival"]);
   });
 });

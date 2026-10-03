@@ -129,6 +129,7 @@ nba-fantasy-web/
 ```
 
 - `src/features/moves/`：交易建議頁（`/moves`）；詳細面板重用 `features/valuation/PlayerDrawer.tsx`。
+- `src/features/teams/`：隊伍下拉選單 `TeamSelect`（`GET /api/teams`），交易建議頁使用。
 - `pnpm gen:api`：`openapi-typescript http://127.0.0.1:58000/openapi.json -o src/api/schema.d.ts`（API 需先啟動）。
 
 ## 6. 測試

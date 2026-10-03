@@ -1,3 +1,4 @@
+import type { TeamSummary } from "@/features/teams/queries";
 import type { HistoryPoint, PlayerDetail, ValuationList } from "@/features/valuation/queries";
 import type { Moves, PlayerRef } from "@/features/moves/queries";
 
@@ -92,3 +93,9 @@ export const MOVES: Moves = {
   },
   missing: [{ player: ref("999", null, null), team: "Rival" }],
 };
+
+export const TEAMS: TeamSummary[] = [
+  { team: "Chris", is_mine: true, expected_wins: 6.25 },
+  { team: "Rival", is_mine: false, expected_wins: 5.1 },
+  { team: "IU 信徒", is_mine: false, expected_wins: null },
+];
