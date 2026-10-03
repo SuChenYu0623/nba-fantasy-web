@@ -3,6 +3,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { FilterBar } from "./FilterBar";
 import { applyFilters, DEFAULT_FILTERS } from "./filters";
 import { MetaBar } from "./MetaBar";
+import { PlayerDrawer } from "./PlayerDrawer";
 import { type Valuation, useValuations } from "./queries";
 import { ValuationTable } from "./ValuationTable";
 
@@ -38,6 +39,7 @@ export function ValuationPage() {
           </div>
         </>
       )}
+      <PlayerDrawer playerId={selectedId} season={data?.meta.season} onClose={() => setSelectedId(null)} />
     </div>
   );
 }
