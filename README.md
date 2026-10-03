@@ -1,0 +1,27 @@
+# nba-fantasy-web
+
+本機 fantasy 分析網站。資料來自 `nba-fantasy-api`。
+設計文件：`docs/superpowers/specs/2026-10-03-valuation-page-design.md`
+
+## 安裝與啟動
+
+```bash
+pnpm install
+cp .env.example .env     # VITE_API_BASE_URL 指向 nba-fantasy-api（預設 http://127.0.0.1:58000）
+pnpm dev                 # http://127.0.0.1:55173
+```
+
+需要先啟動 `nba-fantasy-api`（見該 repo 的 README）。
+
+## 指令
+
+| 指令 | 作用 |
+|---|---|
+| `pnpm dev` | 開發伺服器（port 55173） |
+| `pnpm test` | Vitest |
+| `pnpm build` | 型別檢查 ＋ 打包 |
+| `pnpm gen:api` | 由執行中的 API（`/openapi.json`）重新產生 `src/api/schema.d.ts` |
+
+## 新增功能
+
+在 `src/app/navItems.ts` 加一筆，並在 `src/app/routes.tsx` 加對應路由。

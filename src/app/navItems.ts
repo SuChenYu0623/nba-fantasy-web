@@ -1,0 +1,5 @@
+import { type LucideIcon, Table2 } from "lucide-react";
+
+export const NAV_ITEMS: readonly { path: string; label: string; icon: LucideIcon }[] = [
+  { path: "/valuations", label: "球員估值", icon: Table2 },
+];
