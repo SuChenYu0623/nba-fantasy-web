@@ -80,13 +80,13 @@
     {
       "player": {"player_id": "3975", "name": "Stephen Curry", "nba_team": "GS"},
       "slot": "PG", "yahoo_positions": "PG",
-      "projection": {"per_game": {...PerGame...}, "categories": {...11 類...}, "rank": 13, "per_game_rank": 9, "dollars": 34.0},
+      "projection": {"per_game": {...PerGame...}, "weekly_games": 3.3, "categories": {...11 類...}, "rank": 13, "per_game_rank": 9, "dollars": 34.0},
       "actual": {"games": 0, "per_game": null}
     }
   ],
   "totals": {
-    "projection": {...PerGame 加總...},
-    "actual": {...PerGame 加總...} | null
+    "projection": {"per_game": {...}, "weekly": {...}},
+    "actual": {"per_game": {...}, "weekly": {...}, "weeks": 3} | null
   }
 }
 ```
@@ -94,7 +94,11 @@
 - `players` 依 `slot` 順序 PG、SG、G、SF、PF、F、C、Util、BN、IL，同 slot 依名單檔順序。
 - `projection`：依 `view` 取季前或最新季中快照；球員沒有預測時為 null。
 - `actual`：該季 `mart.fct_player_game` 的出賽場數與場均（`PerGame` 同詳細面板格式；命中率由總投進 ÷ 總出手，出手 0 為 null）；沒有出賽為 `{games: 0, per_game: null}`。
-- `totals`：只計非 IL 球員。計數類為各球員場均相加；命中率為各球員「場均投進」相加 ÷「場均出手」相加；DD 為各球員 DD 機率相加（每場預期雙十人數）。`actual` 在全隊都沒有出賽時為 null。
+- `weekly_games`（每週預期出賽場數）：季中為剩餘場數 ÷ 剩餘週數（`end_date >= as_of` 的 fantasy 週），季前為預測場數 ÷ 該季週數；與 C 的週量口徑相同。
+- `totals` 只計非 IL 球員，各有兩種口徑：
+  - `per_game`（場均加總）：計數類為各球員場均相加；命中率為「場均投進」相加 ÷「場均出手」相加；DD 為各球員 DD 機率相加（每場預期雙十人數）。
+  - `weekly`（每週總量）：預測為各球員「場均 × `weekly_games`」相加（命中率同樣以投進總和 ÷ 出手總和）；實際為開季以來總量 ÷ `weeks`，`weeks` ＝ 該季已開始的 fantasy 週數（`start_date <= 今天`，美東）。
+  - `actual` 在全隊都沒有出賽時為 null。
 - `category_rates`、`expected_wins` 取該隊最新 `moves_run`；沒有則 null。
 
 ## 5. 網頁（`nba-fantasy-web`）
@@ -111,11 +115,12 @@
 ### 5.3 隊伍頁（leftNav「隊伍」，`/teams` → 重新導向 `/teams/<我的隊>`，`/teams/:team`）
 
 1. 頁首：`TeamSelect`、每週預期勝類數、「預測｜本季實際」切換（`?mode=`）。
-2. 整隊：11 類一列。預測模式顯示整隊場均加總與對 11 隊平均勝率（顏色同交易頁）；實際模式顯示整隊實際場均加總，勝率格顯示「—」。
+2. 整隊：11 類，兩列——「每週總量」與「場均加總」。預測模式另顯示對 11 隊平均勝率（顏色同交易頁，與每週總量同口徑）；實際模式顯示實際平均每週與實際場均加總，勝率格顯示「—」。
 3. 球員表：位置（slot）、球員、NBA 隊、Yahoo 位置，以及
    - 預測模式：PTS、REB、AST、ST、BLK、TO、3PTM、FG%、FT%、3P%、DD 機率、整季排名、每場排名、金額。
    - 實際模式：同樣的數據欄改為實際場均，另加「已出賽」。開季前整個實際模式顯示「開季後才有」。
-   - 最後一列為整隊加總（`totals`）。
+   - 預測模式多一欄「每週場數」（`weekly_games`）。
+   - 最後兩列為整隊「場均加總」與「每週總量」（`totals`）。
    - IL 球員整列淡化，不計入加總。
 4. 點球員名字開共用詳細面板；沒有預測的球員不可點（同交易頁規則）。
 
