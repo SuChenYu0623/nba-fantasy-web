@@ -27,4 +27,14 @@ describe("Layout", () => {
     expect(screen.getByRole("link", { name: /交易建議/ })).toHaveAttribute("aria-current", "page");
     expect(await screen.findByText(/B 季中快照 2026-11-03/)).toBeInTheDocument();
   });
+
+  it("clicking 隊伍 shows my team's page", async () => {
+    const user = userEvent.setup();
+    const { router } = renderAt("/");
+    await user.click(await screen.findByRole("link", { name: /隊伍/ }));
+    expect(await screen.findByRole("heading", { level: 1, name: "隊伍" })).toBeInTheDocument();
+    expect(await screen.findByRole("table", { name: "整隊" })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/teams/Chris");
+    expect(screen.getByRole("link", { name: /隊伍/ })).toHaveAttribute("aria-current", "page");
+  });
 });

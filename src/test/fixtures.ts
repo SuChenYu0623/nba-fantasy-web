@@ -1,4 +1,4 @@
-import type { TeamSummary } from "@/features/teams/queries";
+import type { TeamDetail, TeamSummary } from "@/features/teams/queries";
 import type { HistoryPoint, PlayerDetail, ValuationList } from "@/features/valuation/queries";
 import type { Moves, PlayerRef } from "@/features/moves/queries";
 
@@ -99,3 +99,71 @@ export const TEAMS: TeamSummary[] = [
   { team: "Rival", is_mine: false, expected_wins: 5.1 },
   { team: "IU 信徒", is_mine: false, expected_wins: null },
 ];
+
+type Line = TeamDetail["totals"]["projection"]["per_game"];
+
+const line = (o: Partial<Line>): Line => ({
+  pts: 0, reb: 0, ast: 0, stl: 0, blk: 0, tov: 0, tpm: 0, fgm: 0, fga: 0, fg_pct: null,
+  ftm: 0, fta: 0, ft_pct: null, tpa: 0, tp_pct: null, dd_rate: 0, ...o,
+});
+
+const notPlayed = { games: 0, per_game: null };
+
+// 依 API 順序（slot PG、C、BN、IL）；999 沒有預測，hurt 在 IL。加總只計非 IL，數值直接寫死（網頁不計算）。
+export const TEAM: TeamDetail = {
+  team: "Chris",
+  is_mine: true,
+  view: "preseason",
+  expected_wins: 6.25,
+  category_rates: MOVES.run.category_rates,
+  players: [
+    { player: ref("guard", "Guard Guy", "BOS"), slot: "PG", yahoo_positions: "PG,SG",
+      projection: { per_game: DETAILS.guard.projection.per_game, weekly_games: 3.3, categories: player("guard").categories,
+                    rank: 2, per_game_rank: 1, dollars: 20.4 },
+      actual: notPlayed },
+    { player: ref("jok", "Nikola Jokić", "DEN"), slot: "C", yahoo_positions: "C",
+      projection: { per_game: DETAILS.jok.projection.per_game, weekly_games: 3.5, categories: player("jok").categories,
+                    rank: 1, per_game_rank: 2, dollars: 83.8 },
+      actual: notPlayed },
+    { player: ref("999", null, null), slot: "BN", yahoo_positions: "SF", projection: null, actual: notPlayed },
+    { player: ref("hurt", "Hurt Guy", "LAL"), slot: "IL", yahoo_positions: "SG",
+      projection: { per_game: line({ pts: 15.0, fgm: 5, fga: 11, fg_pct: 5 / 11, dd_rate: 0.02 }), weekly_games: 0.5,
+                    categories: zero, rank: 40, per_game_rank: null, dollars: 5.0 },
+      actual: notPlayed },
+  ],
+  totals: {
+    projection: {
+      per_game: line({ pts: 45.1, reb: 15.4, ast: 15.8, stl: 2.4, blk: 1.0, tov: 5.1, tpm: 3.7, fgm: 16.6, fga: 32.2,
+                       fg_pct: 16.6 / 32.2, ftm: 4.7, fta: 5.6, ft_pct: 4.7 / 5.6, tpa: 9.8, tp_pct: 3.7 / 9.8, dd_rate: 0.86 }),
+      weekly: line({ pts: 154.3, reb: 53.3, ast: 54.1, stl: 8.2, blk: 3.5, tov: 17.5, tpm: 12.5, fgm: 56.9, fga: 109.9,
+                     fg_pct: 56.9 / 109.9, ftm: 16.5, fta: 19.6, ft_pct: 16.5 / 19.6, tpa: 33.0, tp_pct: 12.5 / 33, dd_rate: 3.0 }),
+    },
+    actual: null,
+  },
+};
+
+const ACTUAL: Record<string, TeamDetail["players"][number]["actual"]> = {
+  guard: { games: 12, per_game: line({ pts: 20.5, reb: 3.2, ast: 5.5, stl: 1.1, blk: 0.3, tov: 2.2, tpm: 2.8,
+                                        fgm: 7, fga: 15, fg_pct: 7 / 15, tpa: 7, tp_pct: 0.4, dd_rate: 0 }) },
+  jok: { games: 10, per_game: line({ pts: 25.0, reb: 13.0, ast: 10.0, stl: 1.5, blk: 0.9, tov: 3.0, tpm: 1.0,
+                                      fgm: 10, fga: 18, fg_pct: 10 / 18, ftm: 4, fta: 5, ft_pct: 0.8, tpa: 3, tp_pct: 1 / 3,
+                                      dd_rate: 0.9 }) },
+  "999": notPlayed,
+  hurt: { games: 3, per_game: line({ pts: 12.0, fgm: 4, fga: 10, fg_pct: 0.4 }) },
+};
+
+export const TEAM_INSEASON: TeamDetail = {
+  ...TEAM,
+  view: "inseason",
+  players: TEAM.players.map((p) => ({ ...p, actual: ACTUAL[p.player.player_id] })),
+  totals: {
+    ...TEAM.totals,
+    actual: {
+      per_game: line({ pts: 45.5, reb: 16.2, ast: 15.5, stl: 2.6, blk: 1.2, tov: 5.2, tpm: 3.8, fgm: 17, fga: 33,
+                       fg_pct: 17 / 33, ftm: 4, fta: 5, ft_pct: 0.8, tpa: 10, tp_pct: 0.38, dd_rate: 0.9 }),
+      weekly: line({ pts: 160.0, reb: 57.0, ast: 54.0, stl: 9.0, blk: 4.0, tov: 18.0, tpm: 13.0, fgm: 60, fga: 116,
+                     fg_pct: 60 / 116, ftm: 14, fta: 17.5, ft_pct: 0.8, tpa: 34, tp_pct: 13 / 34, dd_rate: 3.2 }),
+      weeks: 2,
+    },
+  },
+};
