@@ -37,4 +37,14 @@ describe("Layout", () => {
     expect(router.state.location.pathname).toBe("/teams/Chris");
     expect(screen.getByRole("link", { name: /隊伍/ })).toHaveAttribute("aria-current", "page");
   });
+
+  it("clicking 對戰 shows the matchup page", async () => {
+    const user = userEvent.setup();
+    const { router } = renderAt("/");
+    await user.click(await screen.findByRole("link", { name: /對戰/ }));
+    expect(await screen.findByRole("heading", { level: 1, name: "對戰" })).toBeInTheDocument();
+    expect(await screen.findByRole("region", { name: "對戰摘要" })).toBeInTheDocument();
+    expect(router.state.location.pathname).toBe("/matchup");
+    expect(screen.getByRole("link", { name: /對戰/ })).toHaveAttribute("aria-current", "page");
+  });
 });

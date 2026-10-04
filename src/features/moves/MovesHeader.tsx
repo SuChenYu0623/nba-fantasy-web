@@ -3,7 +3,7 @@ import { seasonLabel } from "@/features/valuation/format";
 import { isStale } from "./format";
 import type { Moves } from "./queries";
 
-function Notice({ children }: { children: ReactNode }) {
+export function Notice({ children }: { children: ReactNode }) {
   return <p className="rounded-md border border-yellow-500/50 bg-yellow-500/10 px-3 py-2 text-sm">{children}</p>;
 }
 

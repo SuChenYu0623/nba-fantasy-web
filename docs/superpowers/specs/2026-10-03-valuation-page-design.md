@@ -43,7 +43,7 @@
 ```
 
 - leftNav 的項目由一份設定陣列（名稱、路徑、圖示）產生；新增功能只需加一筆並加一個路由。
-- 目前項目：「球員估值」（`/valuations`）、「交易建議」（`/moves`，見 `2026-10-03-inseason-moves-web-design.md` §5.2）。
+- 目前項目：「球員估值」（`/valuations`）、「交易建議」（`/moves`，見 `2026-10-03-inseason-moves-web-design.md` §5.2）、「隊伍」（`/teams`）、「對戰」（`/matchup`，見 `nba-fantasy-analysis` 的 `2026-10-04-weekly-matchup-design.md` §6.3）。
 - 路由：`/` 導向 `/valuations`。
 
 ## 4. 估值頁
@@ -90,7 +90,7 @@
 - 11 類分數（同表格配色）。
 - 可用關閉按鈕或 Esc 關閉；面板開啟時表格仍可捲動、點擊其他列會切換內容。
 - 季中模式：「預測」顯示「剩餘 N 場」，並加估值走勢圖（`GET /api/valuations/{player_id}/history`）；快照少於 2 天時顯示「資料累積中」。見 `2026-10-03-inseason-moves-web-design.md` §5.1。
-- 交易建議頁、隊伍頁點球員名字也開同一個面板（`PlayerDrawer` 重用）。交易建議頁的檢視取該季的預設（有快照為季中）；隊伍頁取隊伍頁回應的 `view`，季別取 `GET /api/valuations/meta`（最新季）。
+- 交易建議頁、隊伍頁、對戰頁點球員名字也開同一個面板（`PlayerDrawer` 重用）。交易建議頁與對戰頁的檢視取該季的預設（有快照為季中）；隊伍頁取隊伍頁回應的 `view`，季別取 `GET /api/valuations/meta`（最新季）。
 
 ### 4.5 狀態
 
@@ -129,7 +129,8 @@ nba-fantasy-web/
 ```
 
 - `src/features/moves/`：交易建議頁（`/moves`）；詳細面板重用 `features/valuation/PlayerDrawer.tsx`。
-- `src/features/teams/`：隊伍頁（`/teams/:team`，`/teams` 導向我的隊）與隊伍下拉選單 `TeamSelect`（`GET /api/teams`，交易建議頁共用）。
+- `src/features/teams/`：隊伍頁（`/teams/:team`，`/teams` 導向我的隊）與隊伍下拉選單 `TeamSelect`（`GET /api/teams`，交易建議頁、對戰頁共用）。
+- `src/features/matchup/`：對戰頁（`/matchup?team=`，`GET /api/matchup`），依 `nba-fantasy-analysis` 的 `docs/superpowers/specs/2026-10-04-weekly-matchup-design.md` §6.3；隊伍下拉選單共用 `TeamSelect`。
 - `pnpm gen:api`：`openapi-typescript http://127.0.0.1:58000/openapi.json -o src/api/schema.d.ts`（API 需先啟動）。
 
 ## 6. 測試

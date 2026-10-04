@@ -6,6 +6,7 @@
 - `docs/superpowers/specs/2026-10-03-valuation-page-design.md`
 - `docs/superpowers/specs/2026-10-03-inseason-moves-web-design.md`（季中估值、交易建議）
 - `docs/superpowers/specs/2026-10-03-teams-perspective-design.md`（隊伍視角、隊伍頁、每場排名）
+- `nba-fantasy-analysis` repo 的 `docs/superpowers/specs/2026-10-04-weekly-matchup-design.md`（每週對戰與先發；本 repo 實作 §6.2、§6.3）
 
 ## 安裝與啟動
 
@@ -24,6 +25,7 @@ pnpm dev                 # http://127.0.0.1:55173
 | 球員估值 | `/valuations` | 季前／季中估值表（`?view=preseason` 或 `?view=inseason`）、整季與每場排名、球員詳細面板與估值走勢 |
 | 交易建議 | `/moves` | 最新一次 `nba-analysis moves` 的結果：任一隊（`?team=`，預設我的隊）的戰力、waiver 與交易建議 |
 | 隊伍 | `/teams/<隊名>` | 一隊每位球員的預測或本季實際數據（`?mode=projection` 或 `?mode=actual`）、整隊加總與勝率、球員詳細面板；`/teams` 導向我的隊 |
+| 對戰 | `/matchup` | 最新一次 `nba-analysis matchup` 的本週對戰：任一隊（`?team=`，預設我的隊）的週次、對手與雙方預期勝類數、11 類目前與預估數量、勝率與標籤（穩贏／必輸／關鍵）、每日先發（已鎖定的日子淡化）、streaming 建議、本週各組對戰、球員詳細面板 |
 
 ## 指令
 

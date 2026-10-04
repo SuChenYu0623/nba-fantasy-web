@@ -1,5 +1,6 @@
 import type { TeamDetail, TeamSummary } from "@/features/teams/queries";
 import type { HistoryPoint, PlayerDetail, ValuationList } from "@/features/valuation/queries";
+import type { Matchup } from "@/features/matchup/queries";
 import type { Moves, PlayerRef } from "@/features/moves/queries";
 
 const zero = { fg_pct: 0, ft_pct: 0, tpm: 0, tp_pct: 0, pts: 0, reb: 0, ast: 0, stl: 0, blk: 0, tov: 0, dd: 0 };
@@ -166,4 +167,70 @@ export const TEAM_INSEASON: TeamDetail = {
       weeks: 2,
     },
   },
+};
+
+type Side = [number | null, number | null];
+type Label = Matchup["categories"][number]["label"];
+
+const side = ([actual, projected]: Side) => ({ actual, projected });
+const cat = (category: string, mine: Side, opponent: Side, win_prob: number, label: Label) =>
+  ({ category, mine: side(mine), opponent: side(opponent), win_prob, label });
+
+// 第 3 週（7 天），as_of 11-04，我方建議從 11-05 起。win_prob 總和 6.4（= expected_wins）。
+// 命中率類的 actual／projected 是 0–1 的比例（0.478 表示 47.8%）；FT% 我方目前沒有出手（null）。
+// expected_wins 與 opponent_expected_wins 相加為 11（API 以 11 − expected_wins 計算）。
+export const MATCHUP: Matchup = {
+  run: {
+    season: 2027, week: 3, week_start: "2026-11-02", week_end: "2026-11-08",
+    run_at: "2026-11-04T01:05:00Z", as_of: "2026-11-04", source: "B 季中快照 2026-11-04",
+    my_team: "Chris", team: "Chris", variance_scale: 1.2, rosters_dirty: false,
+  },
+  opponent: "Rival",
+  expected_wins: 6.4,
+  opponent_expected_wins: 4.6,
+  categories: [
+    cat("fg_pct", [0.478, 0.481], [0.452, 0.46], 0.71, null),
+    cat("ft_pct", [null, 0.8], [0.75, 0.775], 0.62, "關鍵"),
+    cat("tpm", [20, 51.5], [18, 44.0], 0.66, "關鍵"),
+    cat("tp_pct", [0.361, 0.37], [0.35, 0.362], 0.55, "關鍵"),
+    cat("pts", [312, 801.5], [280, 690.2], 0.93, "穩贏"),
+    cat("reb", [120, 300.2], [150, 350.0], 0.05, "必輸"),
+    cat("ast", [70, 180.3], [60, 170.1], 0.68, "關鍵"),
+    cat("stl", [15, 40.2], [14, 38.0], 0.6, "關鍵"),
+    cat("blk", [8, 20.1], [12, 28.0], 0.2, null),
+    cat("tov", [30, 75.2], [35, 80.1], 0.75, null),
+    cat("dd", [3, 7.5], [2, 5.0], 0.65, "關鍵"),
+  ],
+  lineup: {
+    days: ["2026-11-02", "2026-11-03", "2026-11-04", "2026-11-05", "2026-11-06", "2026-11-07", "2026-11-08"],
+    // 依名單順序；hurt 在 IL，本週沒有任何先發列。
+    players: [
+      { player: ref("guard", "Guard Guy", "BOS"), yahoo_positions: "PG,SG",
+        slots: { "2026-11-02": "PG", "2026-11-04": "PG", "2026-11-05": "G", "2026-11-07": "BN" } },
+      { player: ref("jok", "Nikola Jokić", "DEN"), yahoo_positions: "C",
+        slots: { "2026-11-02": "C", "2026-11-03": "C", "2026-11-05": "C", "2026-11-06": "Util" } },
+      { player: ref("hurt", "Hurt Guy", "LAL"), yahoo_positions: "SG", slots: {} },
+    ],
+    recommended_from: "2026-11-05",
+  },
+  streams: [
+    { rank: 1, add: ref("fa", "Free Agent", null), drop: ref("999", null, null), add_games: 3, delta: 0.42,
+      gain_cat: "blk", loss_cat: "tov" },
+  ],
+  pairs: [
+    { team_a: "Chris", team_b: "Rival", expected_wins_a: 6.4, expected_wins_b: 4.6 },
+    { team_a: "IU 信徒", team_b: "Bench Mob", expected_wins_a: 5.9, expected_wins_b: 5.1 },
+  ],
+};
+
+// 季後賽對手未定（spec §4.6）：只排陣容（沒有建議日），沒有勝率與 streaming；pairs 只列已確定的組。
+export const MATCHUP_UNDECIDED: Matchup = {
+  ...MATCHUP,
+  opponent: null,
+  expected_wins: null,
+  opponent_expected_wins: null,
+  categories: MATCHUP.categories.map((c) => ({ ...c, opponent: null, win_prob: null, label: null })),
+  lineup: { ...MATCHUP.lineup, recommended_from: null },
+  streams: [],
+  pairs: [MATCHUP.pairs[1]],
 };

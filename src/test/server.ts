@@ -2,7 +2,7 @@ import { http, HttpResponse } from "msw/http";
 import { setupServer } from "msw/node";
 import type { TeamDetail } from "@/features/teams/queries";
 import {
-  DETAILS, HISTORY, INSEASON, MOVES, PRESEASON_WITH_SNAPSHOT, TEAM, TEAM_INSEASON, TEAMS, VALUATIONS,
+  DETAILS, HISTORY, INSEASON, MATCHUP, MOVES, PRESEASON_WITH_SNAPSHOT, TEAM, TEAM_INSEASON, TEAMS, VALUATIONS,
 } from "./fixtures";
 
 export const API = "http://api.test";
@@ -38,6 +38,14 @@ export const server = setupServer(
   }),
   http.get(`${API}/api/teams`, () => HttpResponse.json(TEAMS)),
   http.get(`${API}/api/teams/:team`, ({ request }) => teamResponse(request, TEAM)),
+  // run.team 跟著請求的 team（省略時為 MATCHUP 的 Chris）；不在 TEAMS 的隊名同 API 回 404。
+  http.get(`${API}/api/matchup`, ({ request }) => {
+    const team = new URL(request.url).searchParams.get("team");
+    if (team === null) return HttpResponse.json(MATCHUP);
+    return TEAMS.some((t) => t.team === team)
+      ? HttpResponse.json({ ...MATCHUP, run: { ...MATCHUP.run, team } })
+      : HttpResponse.json({ detail: `team ${team} not found` }, { status: 404 });
+  }),
 );
 
 /** 該季已有季中快照：省略 view 時回季中。 */
