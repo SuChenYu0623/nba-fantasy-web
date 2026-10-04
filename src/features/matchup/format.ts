@@ -1,7 +1,19 @@
 import { formatPct, formatStat } from "@/features/valuation/format";
 
-/** 預期勝類數（spec 範例 6.4 : 4.6）；對手未定為 null。 */
-export const formatWins = (w: number | null) => (w === null ? "—" : w.toFixed(1));
+/** 0–1 的機率換成整數百分比（0.57 → 57）。顯示、配色、粗體都以這個值判斷，畫面上同為 50% 的不會一邊上色。 */
+export const percent = (p: number) => Math.round(p * 100);
+
+/** 本週勝率取整數（勝率 spec §5：0.57 → "57%"）；null（對手未定、或分析端尚未算出）為「—」。 */
+export const formatWinProb = (p: number | null) => (p === null ? "—" : `${percent(p)}%`);
+
+/** 本週勝率的文字顏色：顯示值 > 50% 綠、< 50% 紅、＝ 50% 或 null 不上色（與 rateBackground 同色系）。 */
+export function winTone(p: number | null): "text-green-600" | "text-red-600" | "" {
+  if (p === null || percent(p) === 50) return "";
+  return percent(p) > 50 ? "text-green-600" : "text-red-600";
+}
+
+/** Streaming 的本週勝率變化 ΔW（0–1）：百分點、一位小數、帶正負號（勝率 spec §5：0.032 → "+3.2%"）。 */
+export const formatWinChange = (d: number) => `${d > 0 ? "+" : ""}${formatPct(d)}`;
 
 const PCT_CATEGORIES = new Set(["fg_pct", "ft_pct", "tp_pct"]);
 

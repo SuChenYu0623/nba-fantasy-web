@@ -176,9 +176,10 @@ const side = ([actual, projected]: Side) => ({ actual, projected });
 const cat = (category: string, mine: Side, opponent: Side, win_prob: number, label: Label) =>
   ({ category, mine: side(mine), opponent: side(opponent), win_prob, label });
 
-// 第 3 週（7 天），as_of 11-04，我方建議從 11-05 起。win_prob 總和 6.4（= expected_wins）。
+// 第 3 週（7 天），as_of 11-04，我方建議從 11-05 起。
 // 命中率類的 actual／projected 是 0–1 的比例（0.478 表示 47.8%）；FT% 我方目前沒有出手（null）。
-// expected_wins 與 opponent_expected_wins 相加為 11（API 以 11 − expected_wins 計算）。
+// 標籤與 groups 由 API 依本週勝率 spec §2 計算（> 0.55 領先、0.45–0.55 含兩端拉鋸、< 0.45 落後）；這裡照同一規則填，
+// 合計 5／4／2（同 spec 範例）。win_prob 0.57，opponent_win_prob ＝ 1 − win_prob。
 export const MATCHUP: Matchup = {
   run: {
     season: 2027, week: 3, week_start: "2026-11-02", week_end: "2026-11-08",
@@ -186,20 +187,21 @@ export const MATCHUP: Matchup = {
     my_team: "Chris", team: "Chris", variance_scale: 1.2, rosters_dirty: false,
   },
   opponent: "Rival",
-  expected_wins: 6.4,
-  opponent_expected_wins: 4.6,
+  win_prob: 0.57,
+  opponent_win_prob: 0.43,
+  groups: { leading: 5, tossup: 4, trailing: 2 },
   categories: [
-    cat("fg_pct", [0.478, 0.481], [0.452, 0.46], 0.71, null),
-    cat("ft_pct", [null, 0.8], [0.75, 0.775], 0.62, "關鍵"),
-    cat("tpm", [20, 51.5], [18, 44.0], 0.66, "關鍵"),
-    cat("tp_pct", [0.361, 0.37], [0.35, 0.362], 0.55, "關鍵"),
-    cat("pts", [312, 801.5], [280, 690.2], 0.93, "穩贏"),
-    cat("reb", [120, 300.2], [150, 350.0], 0.05, "必輸"),
-    cat("ast", [70, 180.3], [60, 170.1], 0.68, "關鍵"),
-    cat("stl", [15, 40.2], [14, 38.0], 0.6, "關鍵"),
-    cat("blk", [8, 20.1], [12, 28.0], 0.2, null),
-    cat("tov", [30, 75.2], [35, 80.1], 0.75, null),
-    cat("dd", [3, 7.5], [2, 5.0], 0.65, "關鍵"),
+    cat("fg_pct", [0.478, 0.481], [0.452, 0.46], 0.71, "領先"),
+    cat("ft_pct", [null, 0.8], [0.75, 0.775], 0.52, "拉鋸"),
+    cat("tpm", [20, 51.5], [18, 44.0], 0.48, "拉鋸"),
+    cat("tp_pct", [0.361, 0.37], [0.35, 0.362], 0.55, "拉鋸"),
+    cat("pts", [312, 801.5], [280, 690.2], 0.93, "領先"),
+    cat("reb", [120, 300.2], [150, 350.0], 0.05, "落後"),
+    cat("ast", [70, 180.3], [60, 170.1], 0.45, "拉鋸"),
+    cat("stl", [15, 40.2], [14, 38.0], 0.6, "領先"),
+    cat("blk", [8, 20.1], [12, 28.0], 0.2, "落後"),
+    cat("tov", [30, 75.2], [35, 80.1], 0.75, "領先"),
+    cat("dd", [3, 7.5], [2, 5.0], 0.65, "領先"),
   ],
   lineup: {
     days: ["2026-11-02", "2026-11-03", "2026-11-04", "2026-11-05", "2026-11-06", "2026-11-07", "2026-11-08"],
@@ -213,22 +215,27 @@ export const MATCHUP: Matchup = {
     ],
     recommended_from: "2026-11-05",
   },
+  // delta 為本週勝率變化 ΔW（0–1 的機率差；0.032 ＝ 3.2 個百分點）。
   streams: [
-    { rank: 1, add: ref("fa", "Free Agent", null), drop: ref("999", null, null), add_games: 3, delta: 0.42,
+    { rank: 1, add: ref("fa", "Free Agent", null), drop: ref("999", null, null), add_games: 3, delta: 0.032,
       gain_cat: "blk", loss_cat: "tov" },
   ],
+  // 以 team_a 的角度：win_prob_b ＝ 1 − win_prob_a，groups_a 為 team_a 的分組。第二組右方較高。
   pairs: [
-    { team_a: "Chris", team_b: "Rival", expected_wins_a: 6.4, expected_wins_b: 4.6 },
-    { team_a: "IU 信徒", team_b: "Bench Mob", expected_wins_a: 5.9, expected_wins_b: 5.1 },
+    { team_a: "Chris", team_b: "Rival", win_prob_a: 0.57, win_prob_b: 0.43,
+      groups_a: { leading: 5, tossup: 4, trailing: 2 } },
+    { team_a: "IU 信徒", team_b: "Bench Mob", win_prob_a: 0.38, win_prob_b: 0.62,
+      groups_a: { leading: 3, tossup: 3, trailing: 5 } },
   ],
 };
 
-// 季後賽對手未定（spec §4.6）：只排陣容（沒有建議日），沒有勝率與 streaming；pairs 只列已確定的組。
+// 季後賽對手未定（每週對戰 spec §4.6）：只排陣容（沒有建議日），沒有勝率、分組與 streaming；pairs 只列已確定的組。
 export const MATCHUP_UNDECIDED: Matchup = {
   ...MATCHUP,
   opponent: null,
-  expected_wins: null,
-  opponent_expected_wins: null,
+  win_prob: null,
+  opponent_win_prob: null,
+  groups: null,
   categories: MATCHUP.categories.map((c) => ({ ...c, opponent: null, win_prob: null, label: null })),
   lineup: { ...MATCHUP.lineup, recommended_from: null },
   streams: [],
