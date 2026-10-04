@@ -161,7 +161,8 @@ export interface paths {
         };
         /**
          * Matchup
-         * @description 該季最新一次 matchup_run 中該隊的本週對戰；team 省略時為 my_team。球員 ID 展開為 {player_id, name, nba_team}（spec §6.1）。
+         * @description 該季最新一次 matchup_run 中該隊的本週對戰；team 省略時為 my_team。球員 ID 展開為 {player_id, name, nba_team}
+         *     （每週對戰 spec §6.1，勝率 spec §4）。
          */
         get: operations["matchup_api_matchup_get"];
         put?: never;
@@ -260,10 +261,11 @@ export interface components {
             run: components["schemas"]["MatchupRun"];
             /** Opponent */
             opponent: string | null;
-            /** Expected Wins */
-            expected_wins: number | null;
-            /** Opponent Expected Wins */
-            opponent_expected_wins: number | null;
+            /** Win Prob */
+            win_prob: number | null;
+            /** Opponent Win Prob */
+            opponent_win_prob: number | null;
+            groups: components["schemas"]["MatchupGroups"] | null;
             /** Categories */
             categories: components["schemas"]["MatchupCategory"][];
             lineup: components["schemas"]["MatchupLineup"];
@@ -281,7 +283,19 @@ export interface components {
             /** Win Prob */
             win_prob: number | null;
             /** Label */
-            label: ("穩贏" | "必輸" | "關鍵") | null;
+            label: ("領先" | "拉鋸" | "落後") | null;
+        };
+        /**
+         * MatchupGroups
+         * @description 各類勝率的分組計數；勝率為 null 的類別不計。
+         */
+        MatchupGroups: {
+            /** Leading */
+            leading: number;
+            /** Tossup */
+            tossup: number;
+            /** Trailing */
+            trailing: number;
         };
         /** MatchupLineup */
         MatchupLineup: {
@@ -298,10 +312,11 @@ export interface components {
             team_a: string;
             /** Team B */
             team_b: string;
-            /** Expected Wins A */
-            expected_wins_a: number;
-            /** Expected Wins B */
-            expected_wins_b: number;
+            /** Win Prob A */
+            win_prob_a: number;
+            /** Win Prob B */
+            win_prob_b: number;
+            groups_a: components["schemas"]["MatchupGroups"];
         };
         /** MatchupRun */
         MatchupRun: {

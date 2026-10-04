@@ -6,7 +6,8 @@ import type { Matchup } from "./queries";
 
 const HEADERS = ["類別", "我方目前", "我方預估", "對手目前", "對手預估", "勝率", "標籤"];
 
-// 對手未定時 opponent 與 win_prob 為 null：對手兩欄與勝率顯示「—」、不上色。label 為 null（無標籤）時留空。
+// 對手未定時 opponent 與 win_prob 為 null：對手兩欄與勝率顯示「—」、不上色。
+// 標籤（領先／拉鋸／落後）由 API 依勝率給；勝率為 null 時 label 也是 null，留空。
 export function CategoryTable({ rows }: { rows: Matchup["categories"] }) {
   return (
     <SimpleTable label="類別" headers={HEADERS}>

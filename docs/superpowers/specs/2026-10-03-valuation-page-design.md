@@ -43,7 +43,7 @@
 ```
 
 - leftNav 的項目由一份設定陣列（名稱、路徑、圖示）產生；新增功能只需加一筆並加一個路由。
-- 目前項目：「球員估值」（`/valuations`）、「交易建議」（`/moves`，見 `2026-10-03-inseason-moves-web-design.md` §5.2）、「隊伍」（`/teams`）、「對戰」（`/matchup`，見 `nba-fantasy-analysis` 的 `2026-10-04-weekly-matchup-design.md` §6.3）。
+- 目前項目：「球員估值」（`/valuations`）、「交易建議」（`/moves`，見 `2026-10-03-inseason-moves-web-design.md` §5.2）、「隊伍」（`/teams`）、「對戰」（`/matchup`，見 `nba-fantasy-analysis` 的 `2026-10-04-weekly-matchup-design.md` §6.3，本週勝率版面依 `2026-10-04-matchup-win-probability-design.md` §5）。
 - 路由：`/` 導向 `/valuations`。
 
 ## 4. 估值頁
@@ -130,7 +130,7 @@ nba-fantasy-web/
 
 - `src/features/moves/`：交易建議頁（`/moves`）；詳細面板重用 `features/valuation/PlayerDrawer.tsx`。
 - `src/features/teams/`：隊伍頁（`/teams/:team`，`/teams` 導向我的隊）與隊伍下拉選單 `TeamSelect`（`GET /api/teams`，交易建議頁、對戰頁共用）。
-- `src/features/matchup/`：對戰頁（`/matchup?team=`，`GET /api/matchup`），依 `nba-fantasy-analysis` 的 `docs/superpowers/specs/2026-10-04-weekly-matchup-design.md` §6.3；隊伍下拉選單共用 `TeamSelect`。
+- `src/features/matchup/`：對戰頁（`/matchup?team=`，`GET /api/matchup`），依 `nba-fantasy-analysis` 的 `docs/superpowers/specs/2026-10-04-weekly-matchup-design.md` §6.3 與 `docs/superpowers/specs/2026-10-04-matchup-win-probability-design.md` §5；隊伍下拉選單共用 `TeamSelect`。
 - `pnpm gen:api`：`openapi-typescript http://127.0.0.1:58000/openapi.json -o src/api/schema.d.ts`（API 需先啟動）。
 
 ## 6. 測試

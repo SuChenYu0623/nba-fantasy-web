@@ -1,8 +1,10 @@
 import { Notice } from "@/features/moves/MovesHeader";
-import { formatWins } from "./format";
+import { cn } from "@/lib/utils";
+import { formatWinProb, winTone } from "./format";
 import type { Matchup } from "./queries";
 
-// 季後賽對手未定（opponent 為 null）時以一句話取代對手與預期勝類數。
+// 季後賽對手未定（opponent 為 null）時以一句話取代對手與本週勝率。
+// 有對手但 win_prob 為 null（分析端以新版重跑前的 run）時顯示「本週勝率 —」、不上色。
 export function MatchupHeader({ matchup: m }: { matchup: Matchup }) {
   const { run } = m;
   return (
@@ -17,10 +19,9 @@ export function MatchupHeader({ matchup: m }: { matchup: Matchup }) {
       ) : (
         <p className="flex items-baseline gap-3">
           <span className="font-semibold">{`對手 ${m.opponent}`}</span>
-          <span className="text-4xl font-semibold tabular-nums">
-            {`${formatWins(m.expected_wins)} : ${formatWins(m.opponent_expected_wins)}`}
+          <span className={cn("text-4xl font-semibold tabular-nums", winTone(m.win_prob))}>
+            {`本週勝率 ${formatWinProb(m.win_prob)}`}
           </span>
-          <span className="text-muted-foreground">預期勝類數</span>
         </p>
       )}
       {run.rosters_dirty && <Notice>名單檔有未 commit 的修改</Notice>}
