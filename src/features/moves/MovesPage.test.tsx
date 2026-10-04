@@ -3,12 +3,17 @@ import userEvent from "@testing-library/user-event";
 import { delay } from "msw";
 import { http, HttpResponse } from "msw/http";
 import { describe, expect, it } from "vitest";
+import type { Moves } from "./queries";
 import { MOVES, VALUATIONS } from "@/test/fixtures";
 import { renderAt } from "@/test/render";
 import { API, server, withInseason } from "@/test/server";
 
 const withRun = (run: Partial<typeof MOVES.run>) =>
   server.use(http.get(`${API}/api/moves`, () => HttpResponse.json({ ...MOVES, run: { ...MOVES.run, ...run } })));
+
+const withTrades = (trades: Partial<Moves["trades"]>) =>
+  server.use(http.get(`${API}/api/moves`, () =>
+    HttpResponse.json({ ...MOVES, trades: { ...MOVES.trades, ...trades } })));
 
 const rowTexts = (table: HTMLElement, index: number) =>
   within(within(table).getAllByRole("row")[index]).getAllByRole("cell").map((c) => c.textContent);
@@ -77,13 +82,19 @@ describe("MovesPage", () => {
     expect(rowTexts(table, 1)).toEqual(["Guard GuyBOS", "Free Agent", "+0.31", "BLK", "—"]);
   });
 
-  it("shows trades with player names and unknown ids", async () => {
+  it("shows win-win trades with the opponent delta column", async () => {
     renderAt("/moves");
-    const table = await screen.findByRole("table", { name: "交易建議（全部）" });
+    expect(await screen.findByRole("tab", { name: "雙贏" })).toHaveAttribute("aria-selected", "true");
+    expect(screen.getByRole("tab", { name: "接近等值（≤ +$5）" })).toHaveAttribute("aria-selected", "false");
+    expect(screen.queryByRole("tab", { name: "全部" })).not.toBeInTheDocument();
+    const table = await screen.findByRole("table", { name: "交易建議（雙贏）" });
     expect(within(table).getAllByRole("columnheader").map((h) => h.textContent))
-      .toEqual(["對象", "給出", "收到", "補入", "丟掉", "ΔE", "改善最多", "變差最多", "金額差"]);
+      .toEqual(["對象", "給出", "收到", "補入", "丟掉", "ΔE", "對方 ΔE", "改善最多", "變差最多", "金額差"]);
     expect(rowTexts(table, 1))
-      .toEqual(["Rival", "Guard GuyBOS", "Nikola JokićDEN999", "—", "Free Agent", "+0.42", "AST", "TO", "+$8"]);
+      .toEqual(["Rival", "Guard GuyBOS", "Nikola JokićDEN999", "—", "Free Agent", "+0.42", "+0.15", "AST", "TO", "+$8"]);
+    // opp_delta 為 0 顯示 0.00，不是「—」
+    expect(rowTexts(table, 2))
+      .toEqual(["Bench Mob", "Free Agent", "Guard GuyBOS", "—", "—", "+0.20", "0.00", "BLK", "—", "+$1"]);
     expect(within(table).queryByRole("button", { name: "999" })).not.toBeInTheDocument();
     expect(await within(table).findByRole("button", { name: "Nikola Jokić" })).toBeInTheDocument();
   });
@@ -91,12 +102,33 @@ describe("MovesPage", () => {
   it("switches to the near-even tab", async () => {
     const user = userEvent.setup();
     renderAt("/moves");
-    await screen.findByRole("table", { name: "交易建議（全部）" });
+    await screen.findByRole("table", { name: "交易建議（雙贏）" });
     await user.click(screen.getByRole("tab", { name: "接近等值（≤ +$5）" }));
     const table = await screen.findByRole("table", { name: "交易建議（接近等值）" });
+    expect(within(table).getAllByRole("columnheader").map((h) => h.textContent))
+      .toEqual(["對象", "給出", "收到", "補入", "丟掉", "ΔE", "對方 ΔE", "改善最多", "變差最多", "金額差"]);
+    // 負值照常顯示；null 顯示「—」
     expect(rowTexts(table, 1))
-      .toEqual(["Bench Mob", "Free Agent", "Guard GuyBOS", "Nikola JokićDEN", "—", "+0.05", "—", "—", "+$3"]);
-    expect(screen.queryByRole("table", { name: "交易建議（全部）" })).not.toBeInTheDocument();
+      .toEqual(["Bench Mob", "Free Agent", "Guard GuyBOS", "Nikola JokićDEN", "—", "+0.05", "-0.08", "—", "—", "+$3"]);
+    expect(rowTexts(table, 2))
+      .toEqual(["Rival", "Guard GuyBOS", "Free Agent", "—", "—", "+0.03", "—", "—", "—", "-$1"]);
+    expect(screen.queryByRole("table", { name: "交易建議（雙贏）" })).not.toBeInTheDocument();
+  });
+
+  it("legacy run without win-win trades still shows the near-even table", async () => {
+    withTrades({
+      win_win: [],
+      near_even: MOVES.trades.near_even.map((t) => ({ ...t, opp_delta: null })),
+    });
+    const user = userEvent.setup();
+    renderAt("/moves");
+    expect(await screen.findByText("沒有雙贏的交易")).toBeInTheDocument();
+    expect(screen.queryByRole("table", { name: "交易建議（雙贏）" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("tab", { name: "接近等值（≤ +$5）" }));
+    const table = await screen.findByRole("table", { name: "交易建議（接近等值）" });
+    expect(rowTexts(table, 1).slice(5, 7)).toEqual(["+0.05", "—"]);
+    expect(rowTexts(table, 2).slice(5, 7)).toEqual(["+0.03", "—"]);
+    expect(screen.queryByText("沒有雙贏的交易")).not.toBeInTheDocument();
   });
 
   it("lists players without projections", async () => {
@@ -108,11 +140,23 @@ describe("MovesPage", () => {
 
   it("empty run shows no-suggestion messages", async () => {
     server.use(http.get(`${API}/api/moves`, () =>
-      HttpResponse.json({ ...MOVES, waiver: [], trades: { main: [], near_even: [] }, missing: [] })));
+      HttpResponse.json({ ...MOVES, waiver: [], trades: { win_win: [], near_even: [] }, missing: [] })));
     renderAt("/moves");
-    expect(await screen.findAllByText("沒有建議")).toHaveLength(2);
+    expect(await screen.findByText("沒有雙贏的交易")).toBeInTheDocument();
+    expect(screen.getAllByText("沒有建議")).toHaveLength(1); // waiver
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
     expect(screen.queryByText("找不到預測的球員")).not.toBeInTheDocument();
+  });
+
+  it("empty near-even keeps the original text", async () => {
+    withTrades({ near_even: [] });
+    const user = userEvent.setup();
+    renderAt("/moves");
+    await screen.findByRole("table", { name: "交易建議（雙贏）" });
+    await user.click(screen.getByRole("tab", { name: "接近等值（≤ +$5）" }));
+    expect(await screen.findByText("沒有建議", { selector: "p" })).toBeInTheDocument();
+    expect(screen.queryByText("沒有雙贏的交易")).not.toBeInTheDocument();
+    expect(screen.queryByRole("table", { name: "交易建議（接近等值）" })).not.toBeInTheDocument();
   });
 
   it("names are plain text until the valuation meta has loaded", async () => {
