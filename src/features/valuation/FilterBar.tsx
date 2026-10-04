@@ -39,6 +39,22 @@ export function FilterBar({ value, onChange }: { value: Filters; onChange: (f: F
         />
         只顯示 ≥ $1
       </label>
+      <label className="flex items-center gap-2 text-sm">
+        <Checkbox
+          checked={value.hideRostered}
+          onCheckedChange={(checked) => onChange({ ...value, hideRostered: checked === true })}
+          aria-label="隱藏已被選走的球員"
+        />
+        隱藏已被選走的球員
+      </label>
+      <label className="flex items-center gap-2 text-sm">
+        <Checkbox
+          checked={value.markRostered}
+          onCheckedChange={(checked) => onChange({ ...value, markRostered: checked === true })}
+          aria-label="標示已被選走的球員"
+        />
+        標示已被選走的球員
+      </label>
     </div>
   );
 }

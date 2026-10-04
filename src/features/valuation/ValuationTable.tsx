@@ -2,6 +2,7 @@ import {
   createColumnHelper, createSortedRowModel, rowSortingFeature, tableFeatures, useTable,
   type OnChangeFn, type Row, type SortingState,
 } from "@tanstack/react-table";
+import { useMemo } from "react";
 import { cn } from "@/lib/utils";
 import { CATEGORY_LABELS, formatDollars, formatScore, formatStat, scoreBackground } from "./format";
 import type { Valuation } from "./queries";
@@ -20,7 +21,7 @@ const scoreCell = (value: number) => (
 
 const roundOrDash = (v: number | null) => (v === null ? "—" : Math.round(v));
 
-function leadingColumns(dollarsHeader: string) {
+function leadingColumns(dollarsHeader: string, markOwner: boolean) {
   return helper.columns([
     helper.accessor("rank", { header: "整季排名" }),
     // null（舊資料沒有每場價值）轉成 undefined，sortUndefined: "last" 讓它在升冪與降冪都排最後。
@@ -30,7 +31,19 @@ function leadingColumns(dollarsHeader: string) {
       sortUndefined: "last",
       cell: (c) => c.getValue() ?? "—",
     }),
-    helper.accessor((r) => r.name ?? r.player_id, { id: "name", header: "球員", sortFn: textSort }),
+    helper.accessor((r) => r.name ?? r.player_id, {
+      id: "name",
+      header: "球員",
+      sortFn: textSort,
+      cell: (c) => (
+        <>
+          {c.getValue()}
+          {markOwner && c.row.original.fantasy_team !== null && (
+            <span className="ml-2 text-xs text-muted-foreground">{c.row.original.fantasy_team}</span>
+          )}
+        </>
+      ),
+    }),
     helper.accessor((r) => r.team ?? "", { id: "team", header: "隊", sortFn: textSort, cell: (c) => c.getValue() || "—" }),
     helper.accessor((r) => r.position ?? "", { id: "position", header: "位置", sortFn: textSort, cell: (c) => c.getValue() || "—" }),
     helper.accessor("dollars", { header: dollarsHeader, cell: (c) => formatDollars(c.getValue()) }),
@@ -52,31 +65,36 @@ function leadingColumns(dollarsHeader: string) {
   ]);
 }
 
-const PRESEASON_COLUMNS = helper.columns([
-  ...leadingColumns("金額"),
+const preseasonColumns = (markOwner: boolean) => helper.columns([
+  ...leadingColumns("金額", markOwner),
   helper.accessor((r) => r.games, { id: "games", header: "場數", cell: (c) => roundOrDash(c.getValue()) }),
 ]);
 
 // 季中 API 的 games 即剩餘場數，因此以「已出賽」「剩餘場數」取代「場數」；沿用 id "games" 讓排序狀態在切換後仍有效。
-const INSEASON_COLUMNS = helper.columns([
-  ...leadingColumns("剩餘金額"),
+const inseasonColumns = (markOwner: boolean) => helper.columns([
+  ...leadingColumns("剩餘金額", markOwner),
   helper.accessor((r) => r.games_played, { id: "games_played", header: "已出賽", cell: (c) => roundOrDash(c.getValue()) }),
   helper.accessor((r) => r.games_remaining, { id: "games", header: "剩餘場數", cell: (c) => roundOrDash(c.getValue()) }),
 ]);
 
 const ARIA_SORT = { asc: "ascending", desc: "descending" } as const;
 
-export function ValuationTable({ rows, inseason, sorting, onSortingChange, selectedId, onSelect }: {
+export function ValuationTable({ rows, inseason, markOwner, sorting, onSortingChange, selectedId, onSelect }: {
   rows: Valuation[];
   inseason: boolean;
+  markOwner: boolean;
   sorting: SortingState;
   onSortingChange: OnChangeFn<SortingState>;
   selectedId: string | null;
   onSelect: (playerId: string) => void;
 }) {
+  const columns = useMemo(
+    () => (inseason ? inseasonColumns(markOwner) : preseasonColumns(markOwner)),
+    [inseason, markOwner],
+  );
   const table = useTable({
     features,
-    columns: inseason ? INSEASON_COLUMNS : PRESEASON_COLUMNS,
+    columns,
     data: rows,
     state: { sorting },
     onSortingChange,
@@ -113,6 +131,7 @@ export function ValuationTable({ rows, inseason, sorting, onSortingChange, selec
             onClick={() => onSelect(row.original.player_id)}
             className={cn(
               "cursor-pointer border-b hover:bg-muted/60",
+              markOwner && row.original.fantasy_team !== null && (row.original.is_mine ? "bg-sky-50 dark:bg-sky-950" : "bg-muted"),
               row.original.dollars < 1 && "opacity-50",
               row.original.player_id === selectedId && "bg-muted",
             )}

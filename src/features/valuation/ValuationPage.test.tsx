@@ -121,6 +121,63 @@ describe("ValuationPage", () => {
     expect(screen.getByText("Nikola Jokić").closest("tr")).not.toHaveClass("opacity-50");
   });
 
+  it("defaults show every row unshaded and without owner labels", async () => {
+    renderAt("/valuations");
+    await screen.findByText("Nikola Jokić");
+    expect(bodyNames()).toEqual(["Nikola Jokić", "Guard Guy", "Free Agent"]);
+    for (const name of ["Nikola Jokić", "Guard Guy"]) {
+      const row = screen.getByText(name).closest("tr")!;
+      expect(row).not.toHaveClass("bg-muted", "bg-sky-50");
+    }
+    expect(screen.queryByText("我的隊")).not.toBeInTheDocument();
+    expect(screen.queryByText("Other FC")).not.toBeInTheDocument();
+    expect(screen.getByRole("checkbox", { name: "隱藏已被選走的球員" })).not.toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "標示已被選走的球員" })).not.toBeChecked();
+  });
+
+  it("hides rostered players and keeps the option in the URL", async () => {
+    const user = userEvent.setup();
+    const { router } = renderAt("/valuations");
+    await screen.findByText("Nikola Jokić");
+    await user.click(screen.getByRole("checkbox", { name: "隱藏已被選走的球員" }));
+    expect(bodyNames()).toEqual(["Free Agent"]);
+    expect(router.state.location.search).toBe("?hideRostered=1");
+    await user.click(screen.getByRole("checkbox", { name: "隱藏已被選走的球員" }));
+    expect(bodyNames()).toHaveLength(3);
+    expect(router.state.location.search).toBe("");
+  });
+
+  it("marks other teams gray and my team light blue with team labels", async () => {
+    const user = userEvent.setup();
+    const { router } = renderAt("/valuations");
+    await screen.findByText("Nikola Jokić");
+    await user.click(screen.getByRole("checkbox", { name: "標示已被選走的球員" }));
+    const mine = screen.getByText("Nikola Jokić").closest("tr")!;
+    const other = screen.getByText("Guard Guy").closest("tr")!;
+    const free = screen.getByText("Free Agent").closest("tr")!;
+    expect(mine).toHaveClass("bg-sky-50");
+    expect(mine).not.toHaveClass("bg-muted");
+    expect(within(mine).getByText("我的隊")).toBeInTheDocument();
+    expect(other).toHaveClass("bg-muted");
+    expect(other).not.toHaveClass("bg-sky-50");
+    expect(within(other).getByText("Other FC")).toBeInTheDocument();
+    expect(free).not.toHaveClass("bg-muted", "bg-sky-50");
+    expect(free).toHaveClass("opacity-50");
+    expect(router.state.location.search).toBe("?markRostered=1");
+  });
+
+  it("restores both options from the URL and keeps them when switching view", async () => {
+    const user = userEvent.setup();
+    const { router } = renderAt("/valuations?hideRostered=1&markRostered=1");
+    expect(await screen.findByText("Free Agent")).toBeInTheDocument();
+    expect(bodyNames()).toEqual(["Free Agent"]);
+    expect(screen.getByRole("checkbox", { name: "隱藏已被選走的球員" })).toBeChecked();
+    expect(screen.getByRole("checkbox", { name: "標示已被選走的球員" })).toBeChecked();
+    expect(screen.getByText("Free Agent").closest("tr")).not.toHaveClass("bg-muted", "bg-sky-50");
+    await user.click(screen.getByRole("button", { name: "季前" }));
+    expect(new URLSearchParams(router.state.location.search).get("hideRostered")).toBe("1");
+  });
+
   it("filters by position", async () => {
     const user = userEvent.setup();
     renderAt("/valuations");
