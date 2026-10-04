@@ -626,11 +626,13 @@ export interface components {
             loss_cat: string | null;
             /** Dollar Diff */
             dollar_diff: number;
+            /** Opp Delta */
+            opp_delta: number | null;
         };
         /** Trades */
         Trades: {
-            /** Main */
-            main: components["schemas"]["TradeMove"][];
+            /** Win Win */
+            win_win: components["schemas"]["TradeMove"][];
             /** Near Even */
             near_even: components["schemas"]["TradeMove"][];
         };

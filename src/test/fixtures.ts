@@ -82,17 +82,24 @@ export const MOVES: Moves = {
     { rank: 1, add: ref("guard", "Guard Guy", "BOS"), drop: ref("fa", "Free Agent", null),
       delta: 0.31, gain_cat: "blk", loss_cat: null },
   ],
+  // opp_delta 為對方的 ΔE：正值、剛好 0（不可顯示成 null）、負值（只會出現在接近等值）、null（0009 之前的舊資料）各一列。
   trades: {
-    main: [
+    win_win: [
       { rank: 1, team: "Rival", give: [ref("guard", "Guard Guy", "BOS")],
         get: [ref("jok", "Nikola Jokić", "DEN"), ref("999", null, null)],
         fill: null, drop: ref("fa", "Free Agent", null),
-        delta: 0.42, gain_cat: "ast", loss_cat: "tov", dollar_diff: 7.5 },
+        delta: 0.42, opp_delta: 0.15, gain_cat: "ast", loss_cat: "tov", dollar_diff: 7.5 },
+      { rank: 2, team: "Bench Mob", give: [ref("fa", "Free Agent", null)], get: [ref("guard", "Guard Guy", "BOS")],
+        fill: null, drop: null,
+        delta: 0.2, opp_delta: 0, gain_cat: "blk", loss_cat: null, dollar_diff: 1.2 },
     ],
     near_even: [
       { rank: 1, team: "Bench Mob", give: [ref("fa", "Free Agent", null)], get: [ref("guard", "Guard Guy", "BOS")],
         fill: ref("jok", "Nikola Jokić", "DEN"), drop: null,
-        delta: 0.05, gain_cat: null, loss_cat: null, dollar_diff: 3.2 },
+        delta: 0.05, opp_delta: -0.08, gain_cat: null, loss_cat: null, dollar_diff: 3.2 },
+      { rank: 2, team: "Rival", give: [ref("guard", "Guard Guy", "BOS")], get: [ref("fa", "Free Agent", null)],
+        fill: null, drop: null,
+        delta: 0.03, opp_delta: null, gain_cat: null, loss_cat: null, dollar_diff: -1.4 },
     ],
   },
   missing: [{ player: ref("999", null, null), team: "Rival" }],

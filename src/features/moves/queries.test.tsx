@@ -16,7 +16,7 @@ describe("moves queries", () => {
   it("loads the latest moves", async () => {
     const { result } = renderHook(() => useMoves(), { wrapper });
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(result.current.data?.trades.main[0].team).toBe("Rival");
+    expect(result.current.data?.trades.win_win[0].team).toBe("Rival");
   });
 
   it("surfaces the API detail message on 404", async () => {

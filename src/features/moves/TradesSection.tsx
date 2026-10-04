@@ -4,10 +4,12 @@ import { PlayerList, PlayerName } from "./PlayerName";
 import type { Moves, TradeMove } from "./queries";
 import { SimpleTable, Td } from "./SimpleTable";
 
-const HEADERS = ["對象", "給出", "收到", "補入", "丟掉", "ΔE", "改善最多", "變差最多", "金額差"];
+const HEADERS = ["對象", "給出", "收到", "補入", "丟掉", "ΔE", "對方 ΔE", "改善最多", "變差最多", "金額差"];
 
-function TradeTable({ label, rows, onSelect }: { label: string; rows: TradeMove[]; onSelect?: (playerId: string) => void }) {
-  if (rows.length === 0) return <p className="text-sm text-muted-foreground">沒有建議</p>;
+type TradeTableProps = { label: string; rows: TradeMove[]; empty: string; onSelect?: (playerId: string) => void };
+
+function TradeTable({ label, rows, empty, onSelect }: TradeTableProps) {
+  if (rows.length === 0) return <p className="text-sm text-muted-foreground">{empty}</p>;
   return (
     <SimpleTable label={label} headers={HEADERS}>
       {rows.map((t) => (
@@ -18,6 +20,7 @@ function TradeTable({ label, rows, onSelect }: { label: string; rows: TradeMove[
           <Td>{t.fill ? <PlayerName player={t.fill} onSelect={onSelect} /> : "—"}</Td>
           <Td>{t.drop ? <PlayerName player={t.drop} onSelect={onSelect} /> : "—"}</Td>
           <Td>{formatDelta(t.delta)}</Td>
+          <Td>{t.opp_delta === null ? "—" : formatDelta(t.opp_delta)}</Td>
           <Td>{categoryLabel(t.gain_cat)}</Td>
           <Td>{categoryLabel(t.loss_cat)}</Td>
           <Td>{formatDollarDiff(t.dollar_diff)}</Td>
@@ -29,16 +32,16 @@ function TradeTable({ label, rows, onSelect }: { label: string; rows: TradeMove[
 
 export function TradesSection({ trades, onSelect }: { trades: Moves["trades"]; onSelect?: (playerId: string) => void }) {
   return (
-    <Tabs defaultValue="main">
+    <Tabs defaultValue="win_win">
       <TabsList>
-        <TabsTrigger value="main">全部</TabsTrigger>
+        <TabsTrigger value="win_win">雙贏</TabsTrigger>
         <TabsTrigger value="near_even">接近等值（≤ +$5）</TabsTrigger>
       </TabsList>
-      <TabsContent value="main">
-        <TradeTable label="交易建議（全部）" rows={trades.main} onSelect={onSelect} />
+      <TabsContent value="win_win">
+        <TradeTable label="交易建議（雙贏）" rows={trades.win_win} empty="沒有雙贏的交易" onSelect={onSelect} />
       </TabsContent>
       <TabsContent value="near_even">
-        <TradeTable label="交易建議（接近等值）" rows={trades.near_even} onSelect={onSelect} />
+        <TradeTable label="交易建議（接近等值）" rows={trades.near_even} empty="沒有建議" onSelect={onSelect} />
       </TabsContent>
     </Tabs>
   );
