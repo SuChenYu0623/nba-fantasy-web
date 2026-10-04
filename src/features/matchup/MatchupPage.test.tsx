@@ -13,6 +13,9 @@ const teamParam = (request: Request) => new URL(request.url).searchParams.get("t
 
 const summary = () => screen.findByRole("region", { name: "對戰摘要" });
 
+// 三組計數那一行：數字在各自的 span，以開頭文字找到 <p>，再比對整行文字。
+const groupsLine = (s: HTMLElement) => within(s).getByText(/^領先/);
+
 const rowTexts = (table: HTMLElement, index: number) =>
   within(within(table).getAllByRole("row")[index]).getAllByRole("cell").map((c) => c.textContent);
 
@@ -34,6 +37,11 @@ describe("MatchupPage", () => {
     expect(within(s).getByText("第 3 週（2026-11-02 – 2026-11-08）")).toBeInTheDocument();
     expect(within(s).getByText("對手 Rival")).toBeInTheDocument();
     expect(within(s).getByText("本週勝率 57%")).toHaveClass("text-green-600");
+    const g = groupsLine(s);
+    expect(g).toHaveTextContent(/^領先 5 類 · 拉鋸 4 類 · 落後 2 類$/);
+    expect(within(g).getByText("5")).toHaveClass("text-green-600");
+    expect(within(g).getByText("4")).toHaveClass("text-muted-foreground");
+    expect(within(g).getByText("2")).toHaveClass("text-red-600");
     expect(within(s).queryByText(/預期勝類數/)).not.toBeInTheDocument();
     expect(within(s).getByText(`計算 ${new Date(MATCHUP.run.run_at).toLocaleString()}`)).toBeInTheDocument();
     expect(within(s).queryByText("名單檔有未 commit 的修改")).not.toBeInTheDocument();
@@ -69,6 +77,7 @@ describe("MatchupPage", () => {
     const el = within(s).getByText("本週勝率 —");
     expect(el).not.toHaveClass("text-green-600");
     expect(el).not.toHaveClass("text-red-600");
+    expect(groupsLine(s)).toHaveTextContent(/^領先 5 類 · 拉鋸 4 類 · 落後 2 類$/); // groups 與 win_prob 無關，照常顯示
     expect(screen.getByText("沒有已確定的對戰")).toBeInTheDocument();
   });
 
@@ -79,6 +88,7 @@ describe("MatchupPage", () => {
     expect(within(s).getByText("季後賽對手未定")).toBeInTheDocument();
     expect(within(s).queryByText(/對手 /)).not.toBeInTheDocument();
     expect(within(s).queryByText(/本週勝率/)).not.toBeInTheDocument();
+    expect(within(s).queryByText(/^領先/)).not.toBeInTheDocument();
   });
 
   it("shows API detail on 404", async () => {
@@ -123,6 +133,7 @@ describe("MatchupPage", () => {
     const s = await summary();
     expect(within(s).getByText("對手 Chris")).toBeInTheDocument();
     expect(within(s).getByText("本週勝率 43%")).toHaveClass("text-red-600");
+    expect(groupsLine(s)).toHaveTextContent(/^領先 2 類 · 拉鋸 4 類 · 落後 5 類$/);
     expect(screen.getByRole("combobox", { name: "隊伍" })).toHaveValue("Rival");
   });
 
@@ -294,9 +305,10 @@ describe("MatchupPage", () => {
   it("lists this week's pairs with both win probabilities and the higher side bold", async () => {
     renderAt("/matchup");
     const table = await screen.findByRole("table", { name: "本週對戰總覽" });
-    expect(within(table).getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["對戰", "本週勝率"]);
-    expect(rowTexts(table, 1)).toEqual(["Chris vs Rival", "57% : 43%"]);
-    expect(rowTexts(table, 2)).toEqual(["IU 信徒 vs Bench Mob", "38% : 62%"]);
+    expect(within(table).getAllByRole("columnheader").map((h) => h.textContent))
+      .toEqual(["對戰", "領先 / 拉鋸 / 落後", "本週勝率"]);
+    expect(rowTexts(table, 1)).toEqual(["Chris vs Rival", "5 / 4 / 2", "57% : 43%"]);
+    expect(rowTexts(table, 2)).toEqual(["IU 信徒 vs Bench Mob", "3 / 3 / 5", "38% : 62%"]);
     const rows = within(table).getAllByRole("row");
     expect(within(rows[1]).getByText("57%")).toHaveClass("font-semibold");
     expect(within(rows[1]).getByText("43%")).not.toHaveClass("font-semibold");
@@ -332,7 +344,7 @@ describe("MatchupPage", () => {
     expect(screen.getByText("沒有建議")).toBeInTheDocument();
     const pairs = screen.getByRole("table", { name: "本週對戰總覽" });
     expect(within(pairs).getAllByRole("row")).toHaveLength(2);
-    expect(rowTexts(pairs, 1)).toEqual(["IU 信徒 vs Bench Mob", "38% : 62%"]);
+    expect(rowTexts(pairs, 1)).toEqual(["IU 信徒 vs Bench Mob", "3 / 3 / 5", "38% : 62%"]);
   });
 
   it("empty pairs show 沒有已確定的對戰", async () => {
