@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
 import { Skeleton } from "@/components/ui/skeleton";
 import { FilterBar } from "./FilterBar";
-import { applyFilters, DEFAULT_FILTERS } from "./filters";
+import { applyFilters, DEFAULT_FILTERS, type Filters } from "./filters";
 import { MetaBar } from "./MetaBar";
 import { PlayerDrawer } from "./PlayerDrawer";
 import { type Valuation, type View, useValuations } from "./queries";
@@ -19,7 +19,24 @@ export function ValuationPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const urlView = parseView(searchParams.get("view"));
   const { data, error, isPending } = useValuations(urlView);
-  const [filters, setFilters] = useState(DEFAULT_FILTERS);
+  const [localFilters, setLocalFilters] = useState(DEFAULT_FILTERS);
+  // 兩個「已被選走」選項存在網址（?hideRostered=1、?markRostered=1），關閉時不出現在網址。
+  const filters = {
+    ...localFilters,
+    hideRostered: searchParams.get("hideRostered") === "1",
+    markRostered: searchParams.get("markRostered") === "1",
+  };
+  const changeFilters = (f: Filters) => {
+    setLocalFilters(f);
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      for (const [key, on] of [["hideRostered", f.hideRostered], ["markRostered", f.markRostered]] as const) {
+        if (on) next.set(key, "1");
+        else next.delete(key);
+      }
+      return next;
+    });
+  };
   const [sorting, setSorting] = useState(DEFAULT_SORTING);
   // 兩個檢視的欄位不同（已出賽只在季中）；資料換檢視時排序回預設，避免指向不存在的欄位。
   const dataView = data?.meta.view;
@@ -29,7 +46,11 @@ export function ValuationPage() {
     setSorting(DEFAULT_SORTING);
   }
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const rows = useMemo(() => (data ? applyFilters(data.players, filters) : EMPTY), [data, filters]);
+  const { position, query, paidOnly, hideRostered, markRostered } = filters;
+  const rows = useMemo(
+    () => (data ? applyFilters(data.players, { position, query, paidOnly, hideRostered, markRostered }) : EMPTY),
+    [data, position, query, paidOnly, hideRostered, markRostered],
+  );
 
   return (
     <div className="flex h-full flex-col gap-3 p-4">
@@ -38,7 +59,7 @@ export function ValuationPage() {
         <ViewToggle
           view={urlView ?? data?.meta.view}
           hasInseason={data?.meta.has_inseason}
-          onChange={(view) => setSearchParams({ view })}
+          onChange={(view) => setSearchParams((prev) => ({ ...Object.fromEntries(prev), view }))}
         />
       </div>
       {error ? (
@@ -48,7 +69,7 @@ export function ValuationPage() {
       ) : (
         <>
           {data ? <MetaBar meta={data.meta} /> : <Skeleton className="h-5 w-96" />}
-          <FilterBar value={filters} onChange={setFilters} />
+          <FilterBar value={filters} onChange={changeFilters} />
           <div className="min-h-0 flex-1 overflow-auto rounded-md border">
             {isPending ? (
               <div className="space-y-2 p-3" role="status" aria-label="載入中">
@@ -60,6 +81,7 @@ export function ValuationPage() {
               <ValuationTable
                 rows={rows}
                 inseason={data.meta.view === "inseason"}
+                markOwner={markRostered}
                 sorting={sorting}
                 onSortingChange={setSorting}
                 selectedId={selectedId}

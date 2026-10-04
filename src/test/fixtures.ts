@@ -14,13 +14,16 @@ export const VALUATIONS: ValuationList = {
   players: [
     { rank: 3, player_id: "fa", name: "Free Agent", team: null, position: null, dollars: 0, total: -1.0,
       categories: zero, minutes: 10.0, games: 20.0, adjusted: false, games_played: null, games_remaining: null,
-      per_game_total: null, per_game_rank: null },
+      per_game_total: null, per_game_rank: null,
+      fantasy_team: null, is_mine: false },
     { rank: 1, player_id: "jok", name: "Nikola Jokić", team: "DEN", position: "C", dollars: 83.8, total: 10.7,
       categories: { ...zero, reb: 2.1, dd: 3.3, tov: -1.4 }, minutes: 34.6, games: 70.1, adjusted: false,
-      games_played: null, games_remaining: null, per_game_total: 9.8, per_game_rank: 2 },
+      games_played: null, games_remaining: null, per_game_total: 9.8, per_game_rank: 2,
+      fantasy_team: "我的隊", is_mine: true },
     { rank: 2, player_id: "guard", name: "Guard Guy", team: "BOS", position: "G", dollars: 20.4, total: 3.0,
       categories: { ...zero, tpm: 1.5 }, minutes: 30.0, games: 75.0, adjusted: true,
-      games_played: null, games_remaining: null, per_game_total: 4.1, per_game_rank: 1 },
+      games_played: null, games_remaining: null, per_game_total: 4.1, per_game_rank: 1,
+      fantasy_team: "Other FC", is_mine: false },
   ],
 };
 

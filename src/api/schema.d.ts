@@ -531,6 +531,10 @@ export interface components {
             games_played: number | null;
             /** Games Remaining */
             games_remaining: number | null;
+            /** Fantasy Team */
+            fantasy_team: string | null;
+            /** Is Mine */
+            is_mine: boolean;
         };
         /** ProjectionDetail */
         ProjectionDetail: {

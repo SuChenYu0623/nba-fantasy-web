@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest";
 import { applyFilters, DEFAULT_FILTERS, normalizeName } from "./filters";
 
 const rows = [
-  { name: "Nikola Jokić", position: "C", dollars: 83 },
-  { name: "Luka Dončić", position: "G", dollars: 44 },
-  { name: "Bench Forward", position: "F", dollars: 0 },
-  { name: null, position: null, dollars: 0 },
+  { name: "Nikola Jokić", position: "C", dollars: 83, fantasy_team: "我的隊" },
+  { name: "Luka Dončić", position: "G", dollars: 44, fantasy_team: "Other FC" },
+  { name: "Bench Forward", position: "F", dollars: 0, fantasy_team: null },
+  { name: null, position: null, dollars: 0, fantasy_team: null },
 ];
 
 describe("filters", () => {
@@ -31,6 +31,14 @@ describe("filters", () => {
   });
 
   it("combines all filters", () => {
-    expect(applyFilters(rows, { position: "F", query: "bench", paidOnly: true })).toEqual([]);
+    expect(applyFilters(rows, { ...DEFAULT_FILTERS, position: "F", query: "bench", paidOnly: true })).toEqual([]);
+  });
+
+  it("hideRostered keeps only players without a fantasy team", () => {
+    expect(applyFilters(rows, { ...DEFAULT_FILTERS, hideRostered: true }).map((r) => r.name)).toEqual(["Bench Forward", null]);
+  });
+
+  it("markRostered does not remove rows", () => {
+    expect(applyFilters(rows, { ...DEFAULT_FILTERS, markRostered: true })).toHaveLength(4);
   });
 });
