@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dayLabel, formatAmount, formatWinProb, slotLabel, winTone } from "./format";
+import { dayLabel, formatAmount, formatWinChange, formatWinProb, slotLabel, winTone } from "./format";
 
 describe("matchup format", () => {
   it("formats win probabilities as whole percents and dash for null", () => {
@@ -19,6 +19,12 @@ describe("matchup format", () => {
     expect(winTone(0.496)).toBe(""); // 顯示 50%
     expect(winTone(0.43)).toBe("text-red-600");
     expect(winTone(null)).toBe("");
+  });
+
+  it("formats win probability changes as signed percentage points", () => {
+    expect(formatWinChange(0.032)).toBe("+3.2%");
+    expect(formatWinChange(0.1)).toBe("+10.0%");
+    expect(formatWinChange(0.00004)).toBe("+0.0%"); // 分析端只寫 ΔW > 0；極小值照四捨五入顯示
   });
 
   it("formats percent categories as percentages and counts as totals", () => {

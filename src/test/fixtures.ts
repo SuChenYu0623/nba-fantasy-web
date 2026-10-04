@@ -215,8 +215,9 @@ export const MATCHUP: Matchup = {
     ],
     recommended_from: "2026-11-05",
   },
+  // delta 為本週勝率變化 ΔW（0–1 的機率差；0.032 ＝ 3.2 個百分點）。
   streams: [
-    { rank: 1, add: ref("fa", "Free Agent", null), drop: ref("999", null, null), add_games: 3, delta: 0.42,
+    { rank: 1, add: ref("fa", "Free Agent", null), drop: ref("999", null, null), add_games: 3, delta: 0.032,
       gain_cat: "blk", loss_cat: "tov" },
   ],
   // 以 team_a 的角度：win_prob_b ＝ 1 − win_prob_a，groups_a 為 team_a 的分組。第二組右方較高。

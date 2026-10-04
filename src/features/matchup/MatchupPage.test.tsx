@@ -287,8 +287,8 @@ describe("MatchupPage", () => {
     renderAt("/matchup");
     const table = await screen.findByRole("table", { name: "Streaming 建議" });
     expect(within(table).getAllByRole("columnheader").map((h) => h.textContent))
-      .toEqual(["簽", "丟", "剩餘場數", "ΔE", "改善最多", "變差最多"]);
-    expect(rowTexts(table, 1)).toEqual(["Free Agent", "999", "3", "+0.42", "BLK", "TO"]);
+      .toEqual(["簽", "丟", "剩餘場數", "本週勝率", "改善最多", "變差最多"]);
+    expect(rowTexts(table, 1)).toEqual(["Free Agent", "999", "3", "+3.2%", "BLK", "TO"]);
     expect(within(table).queryByRole("button", { name: "999" })).not.toBeInTheDocument();
     expect(await within(table).findByRole("button", { name: "Free Agent" })).toBeInTheDocument();
     expect(screen.getByText("每週簽約上限 5 次")).toBeInTheDocument();

@@ -12,6 +12,9 @@ export function winTone(p: number | null): "text-green-600" | "text-red-600" | "
   return percent(p) > 50 ? "text-green-600" : "text-red-600";
 }
 
+/** Streaming 的本週勝率變化 ΔW（0–1）：百分點、一位小數、帶正負號（勝率 spec §5：0.032 → "+3.2%"）。 */
+export const formatWinChange = (d: number) => `${d > 0 ? "+" : ""}${formatPct(d)}`;
+
 const PCT_CATEGORIES = new Set(["fg_pct", "ft_pct", "tp_pct"]);
 
 /** 類別數量：命中率類是 0–1 的比例（0.478 → "47.8%"，用 formatPct），計數類為總量；null（沒有出手）為「—」。 */
