@@ -3,7 +3,8 @@ import userEvent from "@testing-library/user-event";
 import { delay } from "msw";
 import { http, HttpResponse } from "msw/http";
 import { describe, expect, it } from "vitest";
-import { MATCHUP, MATCHUP_UNDECIDED, VALUATIONS } from "@/test/fixtures";
+import { formatWinChange, formatWinProb } from "./format";
+import { MATCHUP, MATCHUP_UNDECIDED, SWAPS, VALUATIONS } from "@/test/fixtures";
 import { renderAt } from "@/test/render";
 import { API, server } from "@/test/server";
 
@@ -287,8 +288,8 @@ describe("MatchupPage", () => {
     renderAt("/matchup");
     const table = await screen.findByRole("table", { name: "Streaming 建議" });
     expect(within(table).getAllByRole("columnheader").map((h) => h.textContent))
-      .toEqual(["簽", "丟", "剩餘場數", "本週勝率", "改善最多", "變差最多"]);
-    expect(rowTexts(table, 1)).toEqual(["Free Agent", "999", "3", "+3.2%", "BLK", "TO"]);
+      .toEqual(["簽", "丟", "剩餘場數", "本週勝率", "改善最多", "變差最多", "試算"]);
+    expect(rowTexts(table, 1)).toEqual(["Free Agent", "999", "3", "+3.2%", "BLK", "TO", "試算"]);
     expect(within(table).queryByRole("button", { name: "999" })).not.toBeInTheDocument();
     expect(await within(table).findByRole("button", { name: "Free Agent" })).toBeInTheDocument();
     expect(screen.getByText("每週簽約上限 5 次")).toBeInTheDocument();
@@ -369,5 +370,159 @@ describe("MatchupPage", () => {
     renderAt("/matchup");
     expect(await screen.findByText("沒有已確定的對戰")).toBeInTheDocument();
     expect(screen.queryByRole("table", { name: "本週對戰總覽" })).not.toBeInTheDocument();
+  });
+});
+
+describe("swap panel", () => {
+  // 記錄 swaps 的呼叫（完整 URL 的 query），回應預設為 SWAPS。
+  const recordSwaps = (respond: () => Response = () => HttpResponse.json(SWAPS)) => {
+    const calls: URL[] = [];
+    server.use(http.get(`${API}/api/matchup/swaps`, ({ request }) => {
+      calls.push(new URL(request.url));
+      return respond();
+    }));
+    return calls;
+  };
+
+  const dropSelect = () => screen.findByRole("combobox", { name: "丟掉" });
+  const addSelect = () => screen.getByRole("combobox", { name: "簽入" });
+  const optionTexts = (select: HTMLElement) => within(select).getAllByRole("option").map((o) => o.textContent);
+  const compareTable = () => screen.findByRole("table", { name: "換人試算對照" });
+
+  const [fa, other] = SWAPS.options;
+  const faText = `Free Agent（OUT・11/9） ${formatWinChange(fa.delta)}`;
+  const otherText = `Other Agent ${formatWinChange(other.delta)}`;
+
+  const pickSwap = async (user: ReturnType<typeof userEvent.setup>, add = "fa") => {
+    await user.selectOptions(await dropSelect(), "guard");
+    await waitFor(() => expect(addSelect()).toBeEnabled());
+    await user.selectOptions(addSelect(), add);
+  };
+
+  it("lists non-IL players and fetches only after choosing a drop", async () => {
+    const calls = recordSwaps();
+    const user = userEvent.setup();
+    renderAt("/matchup");
+    const drop = await dropSelect();
+    expect(addSelect()).toBeDisabled();
+    expect(calls).toHaveLength(0);
+    await user.selectOptions(drop, "guard");
+    await waitFor(() => expect(addSelect()).toBeEnabled());
+    expect(calls).toHaveLength(1);
+    expect(calls[0].searchParams.get("drop")).toBe("guard");
+    expect(calls[0].searchParams.get("team")).toBe("Chris");
+  });
+
+  it("drop select excludes IL players", async () => {
+    recordSwaps();
+    renderAt("/matchup");
+    expect(optionTexts(await dropSelect())).toEqual(["選擇球員", "Guard Guy", "Nikola Jokić"]);
+  });
+
+  it("orders add options as returned and shows the delta", async () => {
+    recordSwaps();
+    const user = userEvent.setup();
+    renderAt("/matchup");
+    await user.selectOptions(await dropSelect(), "guard");
+    await waitFor(() => expect(addSelect()).toBeEnabled());
+    expect(optionTexts(addSelect())).toEqual(["選擇球員", faText, otherText]);
+  });
+
+  it("shows the comparison table after choosing an add", async () => {
+    recordSwaps();
+    const user = userEvent.setup();
+    renderAt("/matchup");
+    await pickSwap(user);
+    const table = await compareTable();
+    const rows = within(table).getAllByRole("row");
+    expect(within(table).getAllByRole("columnheader").map((h) => h.textContent))
+      .toEqual(["類別", "原本勝率", "換後勝率", "變化"]);
+    expect(rows).toHaveLength(1 + 11 + 1);
+    expect(rowTexts(table, 1)).toEqual([
+      "FG%", formatWinProb(SWAPS.baseline.categories[0].win_prob),
+      formatWinProb(fa.categories[0].win_prob), formatWinChange(fa.categories[0].delta),
+    ]);
+    expect(rowTexts(table, 12)).toEqual([
+      "本週勝率", formatWinProb(SWAPS.baseline.win_prob), formatWinProb(fa.win_prob), formatWinChange(fa.delta),
+    ]);
+    expect(screen.getByText(/變化為跟不換人相比/)).toBeInTheDocument();
+  });
+
+  it("changing the add does not refetch", async () => {
+    const calls = recordSwaps();
+    const user = userEvent.setup();
+    renderAt("/matchup");
+    await pickSwap(user);
+    await user.selectOptions(addSelect(), "fa2");
+    const table = await compareTable();
+    expect(calls).toHaveLength(1);
+    expect(rowTexts(table, 12)).toEqual([
+      "本週勝率", formatWinProb(SWAPS.baseline.win_prob), formatWinProb(other.win_prob), formatWinChange(other.delta),
+    ]);
+  });
+
+  it("clear resets the panel", async () => {
+    recordSwaps();
+    const user = userEvent.setup();
+    renderAt("/matchup");
+    await pickSwap(user);
+    await compareTable();
+    await user.click(screen.getByRole("button", { name: "清除" }));
+    expect(await dropSelect()).toHaveValue("");
+    expect(addSelect()).toHaveValue("");
+    expect(screen.queryByRole("table", { name: "換人試算對照" })).not.toBeInTheDocument();
+  });
+
+  const withStream = () => {
+    const [stream] = MATCHUP.streams;
+    withMatchup({ ...MATCHUP, streams: [{ ...stream, drop: SWAPS.drop }] });
+  };
+
+  it("try button fills both selects", async () => {
+    recordSwaps();
+    withStream();
+    const user = userEvent.setup();
+    renderAt("/matchup");
+    const streams = await screen.findByRole("table", { name: "Streaming 建議" });
+    await user.click(within(streams).getByRole("button", { name: "試算" }));
+    expect(await compareTable()).toBeInTheDocument();
+    expect(await dropSelect()).toHaveValue("guard");
+    expect(addSelect()).toHaveValue("fa");
+  });
+
+  it("try button with add missing from options leaves add unselected", async () => {
+    recordSwaps(() => HttpResponse.json({ ...SWAPS, options: [SWAPS.options[1]] }));
+    withStream();
+    const user = userEvent.setup();
+    renderAt("/matchup");
+    const streams = await screen.findByRole("table", { name: "Streaming 建議" });
+    await user.click(within(streams).getByRole("button", { name: "試算" }));
+    await waitFor(() => expect(addSelect()).toBeEnabled());
+    expect(await dropSelect()).toHaveValue("guard");
+    expect(addSelect()).toHaveValue("");
+    expect(screen.queryByRole("table", { name: "換人試算對照" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("switching team clears the swap", async () => {
+    recordSwaps();
+    const user = userEvent.setup();
+    renderAt("/matchup");
+    await pickSwap(user);
+    await compareTable();
+    await user.selectOptions(screen.getByRole("combobox", { name: "隊伍" }), "Rival");
+    await waitFor(() => expect(screen.queryByRole("table", { name: "換人試算對照" })).not.toBeInTheDocument());
+    expect(await dropSelect()).toHaveValue("");
+    expect(addSelect()).toHaveValue("");
+  });
+
+  it("shows swap error inside the panel", async () => {
+    const detail = "guard is not an active (non-IL) player of team Chris";
+    recordSwaps(() => HttpResponse.json({ detail }, { status: 400 }));
+    const user = userEvent.setup();
+    renderAt("/matchup");
+    await user.selectOptions(await dropSelect(), "guard");
+    expect(await screen.findByRole("alert")).toHaveTextContent(detail);
+    expect(screen.getByRole("table", { name: "類別" })).toBeInTheDocument();
   });
 });

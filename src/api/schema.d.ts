@@ -173,6 +173,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/matchup/swaps": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Matchup Swaps
+         * @description 換人試算（換人試算 spec §6）：以該季最新 matchup 執行為基準，即時呼叫 analysis 試算 team（省略為我隊）
+         *     丟掉 drop 後簽入各自由球員的本週勝率。計算全在 analysis，這裡只展開球員並算各項相對基準的 delta。
+         */
+        get: operations["matchup_swaps_api_matchup_swaps_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -258,6 +279,8 @@ export interface components {
             player: components["schemas"]["PlayerRef"];
             /** Yahoo Positions */
             yahoo_positions: string;
+            /** On Il */
+            on_il: boolean;
             /** Slots */
             slots: {
                 [key: string]: string;
@@ -558,6 +581,79 @@ export interface components {
         ProjectionTotals: {
             per_game: components["schemas"]["PerGame"];
             weekly: components["schemas"]["PerGame"];
+        };
+        /** SwapBaseline */
+        SwapBaseline: {
+            /** Win Prob */
+            win_prob: number;
+            /** Expected Wins */
+            expected_wins: number;
+            /** Categories */
+            categories: components["schemas"]["SwapBaselineCategory"][];
+        };
+        /** SwapBaselineCategory */
+        SwapBaselineCategory: {
+            /** Category */
+            category: string;
+            /** Win Prob */
+            win_prob: number;
+        };
+        /** SwapCategory */
+        SwapCategory: {
+            /** Category */
+            category: string;
+            /** Win Prob */
+            win_prob: number;
+            /** Delta */
+            delta: number;
+        };
+        /** SwapOption */
+        SwapOption: {
+            add: components["schemas"]["PlayerRef"];
+            /** Add Games */
+            add_games: number;
+            /** Win Prob */
+            win_prob: number;
+            /** Delta */
+            delta: number;
+            /** Expected Wins */
+            expected_wins: number;
+            /** Categories */
+            categories: components["schemas"]["SwapCategory"][];
+        };
+        /** SwapRun */
+        SwapRun: {
+            /** Season */
+            season: number;
+            /** Week */
+            week: number;
+            /**
+             * Week Start
+             * Format: date
+             */
+            week_start: string;
+            /**
+             * Week End
+             * Format: date
+             */
+            week_end: string;
+            /**
+             * As Of
+             * Format: date
+             */
+            as_of: string;
+            /** Team */
+            team: string;
+            /** Opponent */
+            opponent: string;
+        };
+        /** Swaps */
+        Swaps: {
+            run: components["schemas"]["SwapRun"];
+            drop: components["schemas"]["PlayerRef"];
+            baseline: components["schemas"]["SwapBaseline"];
+            /** Options */
+            options: components["schemas"]["SwapOption"][];
         };
         /** TeamDetail */
         TeamDetail: {
@@ -1090,6 +1186,66 @@ export interface operations {
                 };
             };
             /** @description No matchup or team */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDetail"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Database unreachable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDetail"];
+                };
+            };
+        };
+    };
+    matchup_swaps_api_matchup_swaps_get: {
+        parameters: {
+            query: {
+                drop: string;
+                season?: number | null;
+                team?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Swaps"];
+                };
+            };
+            /** @description drop is not an active (non-IL) player of the team */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorDetail"];
+                };
+            };
+            /** @description No matchup baseline, team or opponent */
             404: {
                 headers: {
                     [name: string]: unknown;

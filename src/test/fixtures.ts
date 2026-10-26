@@ -1,6 +1,6 @@
 import type { TeamDetail, TeamSummary } from "@/features/teams/queries";
 import type { HistoryPoint, PlayerDetail, ValuationList } from "@/features/valuation/queries";
-import type { Matchup } from "@/features/matchup/queries";
+import type { Matchup, Swaps } from "@/features/matchup/queries";
 import type { Moves, PlayerRef } from "@/features/moves/queries";
 
 const zero = { fg_pct: 0, ft_pct: 0, tpm: 0, tp_pct: 0, pts: 0, reb: 0, ast: 0, stl: 0, blk: 0, tov: 0, dd: 0 };
@@ -218,11 +218,11 @@ export const MATCHUP: Matchup = {
     days: ["2026-11-02", "2026-11-03", "2026-11-04", "2026-11-05", "2026-11-06", "2026-11-07", "2026-11-08"],
     // 依名單順序；hurt 在 IL，本週沒有任何先發列。
     players: [
-      { player: ref("guard", "Guard Guy", "BOS"), yahoo_positions: "PG,SG",
+      { player: ref("guard", "Guard Guy", "BOS"), yahoo_positions: "PG,SG", on_il: false,
         slots: { "2026-11-02": "PG", "2026-11-04": "PG", "2026-11-05": "G", "2026-11-07": "BN" } },
-      { player: ref("jok", "Nikola Jokić", "DEN"), yahoo_positions: "C",
+      { player: ref("jok", "Nikola Jokić", "DEN"), yahoo_positions: "C", on_il: false,
         slots: { "2026-11-02": "C", "2026-11-03": "C", "2026-11-05": "C", "2026-11-06": "Util" } },
-      { player: ref("hurt", "Hurt Guy", "LAL"), yahoo_positions: "SG", slots: {} },
+      { player: ref("hurt", "Hurt Guy", "LAL"), yahoo_positions: "SG", on_il: true, slots: {} },
     ],
     recommended_from: "2026-11-05",
   },
@@ -251,4 +251,31 @@ export const MATCHUP_UNDECIDED: Matchup = {
   lineup: { ...MATCHUP.lineup, recommended_from: null },
   streams: [],
   pairs: [MATCHUP.pairs[1]],
+};
+
+// 換人試算：丟掉 Guard Guy，選項依 API 順序（delta 由高到低）。基準與選項的 11 類同 MATCHUP 的類別順序。
+// Free Agent 有傷況；Other Agent 換後勝率較低（delta 為負）。
+const SWAP_CATS = MATCHUP.categories.map((c) => c.category);
+const swapOption = (add: PlayerRef, win_prob: number, shift: number) => ({
+  add, add_games: 3, win_prob, delta: win_prob - 0.57, expected_wins: 5.5 + shift,
+  categories: SWAP_CATS.map((category, i) => {
+    const base = MATCHUP.categories[i].win_prob ?? 0;
+    return { category, win_prob: base + shift / 10, delta: shift / 10 };
+  }),
+});
+
+export const SWAPS: Swaps = {
+  run: {
+    season: 2027, week: 3, week_start: "2026-11-02", week_end: "2026-11-08", as_of: "2026-11-04",
+    team: "Chris", opponent: "Rival",
+  },
+  drop: ref("guard", "Guard Guy", "BOS"),
+  baseline: {
+    win_prob: 0.57, expected_wins: 5.5,
+    categories: MATCHUP.categories.map((c) => ({ category: c.category, win_prob: c.win_prob ?? 0 })),
+  },
+  options: [
+    swapOption(ref("fa", "Free Agent", null, { status: "OUT", return_date: "2026-11-09" }), 0.612, 0.3),
+    swapOption(ref("fa2", "Other Agent", "MIA"), 0.531, -0.2),
+  ],
 };

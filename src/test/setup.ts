@@ -18,3 +18,6 @@ globalThis.ResizeObserver ??= class {
   unobserve() {}
   disconnect() {}
 };
+
+// jsdom 沒有 scrollIntoView；Streaming 的「試算」按鈕會呼叫它。
+Element.prototype.scrollIntoView ??= () => {};
