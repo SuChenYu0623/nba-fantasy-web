@@ -16,8 +16,8 @@ function TradeTable({ label, rows, empty, onSelect }: TradeTableProps) {
         <tr key={t.rank} className="border-b">
           <Td>{t.team}</Td>
           <Td><PlayerList players={t.give} onSelect={onSelect} /></Td>
-          <Td><PlayerList players={t.get} onSelect={onSelect} /></Td>
-          <Td>{t.fill ? <PlayerName player={t.fill} onSelect={onSelect} /> : "—"}</Td>
+          <Td><PlayerList players={t.get} onSelect={onSelect} showInjury /></Td>
+          <Td>{t.fill ? <PlayerName player={t.fill} onSelect={onSelect} showInjury /> : "—"}</Td>
           <Td>{t.drop ? <PlayerName player={t.drop} onSelect={onSelect} /> : "—"}</Td>
           <Td>{formatDelta(t.delta)}</Td>
           <Td>{t.opp_delta === null ? "—" : formatDelta(t.opp_delta)}</Td>

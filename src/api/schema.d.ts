@@ -246,6 +246,13 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** Injury */
+        Injury: {
+            /** Status */
+            status: string;
+            /** Return Date */
+            return_date: string | null;
+        };
         /** LineupPlayer */
         LineupPlayer: {
             player: components["schemas"]["PlayerRef"];
@@ -499,6 +506,7 @@ export interface components {
             name: string | null;
             /** Nba Team */
             nba_team: string | null;
+            injury: components["schemas"]["Injury"] | null;
         };
         /** PlayerValuation */
         PlayerValuation: {

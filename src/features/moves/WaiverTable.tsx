@@ -9,7 +9,7 @@ export function WaiverTable({ rows, onSelect }: { rows: Moves["waiver"]; onSelec
     <SimpleTable label="Waiver 建議" headers={["撿", "丟", "ΔE", "改善最多", "變差最多"]}>
       {rows.map((w) => (
         <tr key={w.rank} className="border-b">
-          <Td><PlayerName player={w.add} onSelect={onSelect} /></Td>
+          <Td><PlayerName player={w.add} onSelect={onSelect} showInjury /></Td>
           <Td><PlayerName player={w.drop} onSelect={onSelect} /></Td>
           <Td>{formatDelta(w.delta)}</Td>
           <Td>{categoryLabel(w.gain_cat)}</Td>

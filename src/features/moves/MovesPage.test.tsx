@@ -15,6 +15,12 @@ const withTrades = (trades: Partial<Moves["trades"]>) =>
   server.use(http.get(`${API}/api/moves`, () =>
     HttpResponse.json({ ...MOVES, trades: { ...MOVES.trades, ...trades } })));
 
+const OUT = { status: "OUT", return_date: "2026-11-09" };
+const GTD = { status: "GTD", return_date: "2026-11-02" };
+
+const withMovesBody = (body: Partial<Moves>) =>
+  server.use(http.get(`${API}/api/moves`, () => HttpResponse.json({ ...MOVES, ...body })));
+
 const rowTexts = (table: HTMLElement, index: number) =>
   within(within(table).getAllByRole("row")[index]).getAllByRole("cell").map((c) => c.textContent);
 
@@ -80,6 +86,37 @@ describe("MovesPage", () => {
     expect(within(table).getAllByRole("columnheader").map((h) => h.textContent))
       .toEqual(["撿", "丟", "ΔE", "改善最多", "變差最多"]);
     expect(rowTexts(table, 1)).toEqual(["Guard GuyBOS", "Free Agent", "+0.31", "BLK", "—"]);
+  });
+
+  it("shows the injury label on the waiver add only, not on drop", async () => {
+    const w = MOVES.waiver[0];
+    withMovesBody({ waiver: [{ ...w, add: { ...w.add, injury: OUT }, drop: { ...w.drop, injury: OUT } }] });
+    renderAt("/moves");
+    const table = await screen.findByRole("table", { name: "Waiver 建議" });
+    expect(rowTexts(table, 1).slice(0, 2)).toEqual(["Guard GuyBOSOUT・11/9", "Free Agent"]);
+    expect(within(table).getAllByText("OUT・11/9")).toHaveLength(1);
+  });
+
+  it("shows injury labels on trade get and fill, not on give or drop", async () => {
+    const t = MOVES.trades.win_win[0];
+    const [jok, unknown] = t.get;
+    withTrades({
+      win_win: [{
+        ...t,
+        give: [{ ...t.give[0], injury: OUT }],
+        get: [{ ...jok, injury: GTD }, unknown],
+        fill: { ...jok, injury: OUT },
+        drop: { ...t.drop!, injury: OUT },
+      }],
+    });
+    renderAt("/moves");
+    const table = await screen.findByRole("table", { name: "交易建議（雙贏）" });
+    const cells = rowTexts(table, 1);
+    expect(cells[1]).toBe("Guard GuyBOS");
+    expect(cells[2]).toBe("Nikola JokićDENGTD・11/2999");
+    expect(cells[3]).toBe("Nikola JokićDENOUT・11/9");
+    expect(cells[4]).toBe("Free Agent");
+    expect(within(table).getAllByText(/GTD・/)).toHaveLength(1);
   });
 
   it("shows win-win trades with the opponent delta column", async () => {

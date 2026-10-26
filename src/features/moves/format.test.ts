@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { scoreBackground } from "@/features/valuation/format";
-import { categoryLabel, formatDelta, formatDollarDiff, isStale, rateBackground } from "./format";
+import { categoryLabel, formatDelta, formatDollarDiff, injuryLabel, isStale, rateBackground } from "./format";
 
 describe("moves format", () => {
   it("colors win rates around 0.5 and caps at ±0.3", () => {
@@ -10,6 +10,13 @@ describe("moves format", () => {
     expect(rateBackground(0.8)).toBe(scoreBackground(3));
     expect(rateBackground(0.95)).toBe(scoreBackground(3));
     expect(rateBackground(0.1)).toBe(scoreBackground(-3));
+  });
+
+  it("labels injuries with an unpadded return date, omitting it for OFS or when unknown", () => {
+    expect(injuryLabel({ status: "OUT", return_date: "2026-11-09" })).toBe("OUT・11/9");
+    expect(injuryLabel({ status: "GTD", return_date: "2026-11-02" })).toBe("GTD・11/2");
+    expect(injuryLabel({ status: "OFS", return_date: "2027-10-01" })).toBe("OFS");
+    expect(injuryLabel({ status: "OUT", return_date: null })).toBe("OUT");
   });
 
   it("labels categories and shows dash for null", () => {

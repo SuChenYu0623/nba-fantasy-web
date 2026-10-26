@@ -13,7 +13,7 @@ export function StreamTable({ rows, onSelect }: { rows: Matchup["streams"]; onSe
     <SimpleTable label="Streaming 建議" headers={HEADERS}>
       {rows.map((s) => (
         <tr key={s.rank} className="border-b">
-          <Td><PlayerName player={s.add} onSelect={onSelect} /></Td>
+          <Td><PlayerName player={s.add} onSelect={onSelect} showInjury /></Td>
           <Td><PlayerName player={s.drop} onSelect={onSelect} /></Td>
           <Td>{s.add_games}</Td>
           <Td>{formatWinChange(s.delta)}</Td>

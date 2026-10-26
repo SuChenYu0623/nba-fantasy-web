@@ -294,6 +294,23 @@ describe("MatchupPage", () => {
     expect(screen.getByText("每週簽約上限 5 次")).toBeInTheDocument();
   });
 
+  it("shows the injury label on the stream add only, not on drop or in the lineup", async () => {
+    const out = { status: "OUT", return_date: "2026-11-09" };
+    const [stream] = MATCHUP.streams;
+    withMatchup({
+      ...MATCHUP,
+      lineup: {
+        ...MATCHUP.lineup,
+        players: MATCHUP.lineup.players.map((p) => ({ ...p, player: { ...p.player, injury: out } })),
+      },
+      streams: [{ ...stream, add: { ...stream.add, injury: out }, drop: { ...stream.drop, injury: out } }],
+    });
+    renderAt("/matchup");
+    const table = await screen.findByRole("table", { name: "Streaming 建議" });
+    expect(rowTexts(table, 1).slice(0, 2)).toEqual(["Free AgentOUT・11/9", "999"]);
+    expect(screen.getAllByText("OUT・11/9")).toHaveLength(1);
+  });
+
   it("empty streams show 沒有建議 and keep the add limit note", async () => {
     withMatchup({ ...MATCHUP, streams: [] });
     renderAt("/matchup");

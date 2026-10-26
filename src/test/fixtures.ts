@@ -61,7 +61,8 @@ export const HISTORY: Record<string, HistoryPoint[]> = {
   guard: [{ as_of: "2026-11-03", dollars: 10.2, rank: 2, total: 3.0 }],
 };
 
-const ref = (player_id: string, name: string | null, nba_team: string | null): PlayerRef => ({ player_id, name, nba_team });
+const ref = (player_id: string, name: string | null, nba_team: string | null, injury: PlayerRef["injury"] = null): PlayerRef =>
+  ({ player_id, name, nba_team, injury });
 
 export const MOVES: Moves = {
   run: {
