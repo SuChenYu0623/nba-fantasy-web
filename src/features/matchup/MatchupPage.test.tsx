@@ -390,8 +390,8 @@ describe("swap panel", () => {
   const compareTable = () => screen.findByRole("table", { name: "換人試算對照" });
 
   const [fa, other] = SWAPS.options;
-  const faText = `Free Agent（OUT・11/9） ${formatWinChange(fa.delta)}`;
-  const otherText = `Other Agent ${formatWinChange(other.delta)}`;
+  const faText = `Free Agent OUT・11/9 ${formatWinChange(fa.delta)}`;
+  const otherText = `Other Agent（MIA） ${formatWinChange(other.delta)}`;
 
   const pickSwap = async (user: ReturnType<typeof userEvent.setup>, add = "fa") => {
     await user.selectOptions(await dropSelect(), "guard");
@@ -416,7 +416,7 @@ describe("swap panel", () => {
   it("drop select excludes IL players", async () => {
     recordSwaps();
     renderAt("/matchup");
-    expect(optionTexts(await dropSelect())).toEqual(["選擇球員", "Guard Guy", "Nikola Jokić"]);
+    expect(optionTexts(await dropSelect())).toEqual(["選擇要丟掉的球員", "Guard Guy", "Nikola Jokić"]);
   });
 
   it("orders add options as returned and shows the delta", async () => {
@@ -425,7 +425,7 @@ describe("swap panel", () => {
     renderAt("/matchup");
     await user.selectOptions(await dropSelect(), "guard");
     await waitFor(() => expect(addSelect()).toBeEnabled());
-    expect(optionTexts(addSelect())).toEqual(["選擇球員", faText, otherText]);
+    expect(optionTexts(addSelect())).toEqual(["選擇要簽入的球員", faText, otherText]);
   });
 
   it("shows the comparison table after choosing an add", async () => {
@@ -488,6 +488,16 @@ describe("swap panel", () => {
     expect(await compareTable()).toBeInTheDocument();
     expect(await dropSelect()).toHaveValue("guard");
     expect(addSelect()).toHaveValue("fa");
+  });
+
+  it("try button with a drop outside the non-IL players leaves the panel unchanged", async () => {
+    recordSwaps();
+    const user = userEvent.setup();
+    renderAt("/matchup");
+    const streams = await screen.findByRole("table", { name: "Streaming 建議" });
+    await user.click(within(streams).getByRole("button", { name: "試算" }));
+    expect(await dropSelect()).toHaveValue("");
+    expect(addSelect()).toHaveValue("");
   });
 
   it("try button with add missing from options leaves add unselected", async () => {

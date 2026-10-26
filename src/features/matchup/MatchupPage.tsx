@@ -1,4 +1,4 @@
-import { type ReactNode, useRef, useState } from "react";
+import { type ReactNode, type Ref, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 import { Skeleton } from "@/components/ui/skeleton";
 import { TeamSelect } from "@/features/teams/TeamSelect";
@@ -15,7 +15,7 @@ import { SwapPanel } from "./SwapPanel";
 function Section({ title, children, sectionRef }: {
   title: string;
   children: ReactNode;
-  sectionRef?: React.Ref<HTMLElement>;
+  sectionRef?: Ref<HTMLElement>;
 }) {
   return (
     <section ref={sectionRef} className="space-y-2">
@@ -73,6 +73,8 @@ export function MatchupPage() {
               rows={data.streams}
               onSelect={onSelect}
               onTry={data.opponent === null ? undefined : (drop, add) => {
+                // 丟的人不在可選名單（例如已進 IL）時不動試算區塊，免得選單停在不存在的值。
+                if (!data.lineup.players.some((p) => !p.on_il && p.player.player_id === drop)) return;
                 setSwapDrop(drop);
                 setSwapAdd(add);
                 swapRef.current?.scrollIntoView({ behavior: "smooth" });
