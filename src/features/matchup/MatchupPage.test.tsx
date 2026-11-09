@@ -1,4 +1,5 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { focusManager } from "@tanstack/react-query";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { delay } from "msw";
 import { http, HttpResponse } from "msw/http";
@@ -573,6 +574,32 @@ describe("swap panel", () => {
     await waitFor(() => expect(screen.queryByRole("table", { name: "換人試算對照" })).not.toBeInTheDocument());
     expect(await dropSelect()).toHaveValue("");
     expect(addSelect()).toHaveValue("");
+  });
+
+  it("a refetch that turns into no advice clears the swap", async () => {
+    const calls = recordSwaps();
+    let body: object = MATCHUP;
+    server.use(http.get(`${API}/api/matchup`, () => HttpResponse.json(body)));
+    // 模擬切回視窗觸發 React Query 重新抓取。
+    const refocus = () => act(() => {
+      focusManager.setFocused(false);
+      focusManager.setFocused(true);
+    });
+    const user = userEvent.setup();
+    renderAt("/matchup");
+    await pickSwap(user);
+    await compareTable();
+    body = MATCHUP_UNAVAILABLE;
+    refocus();
+    await screen.findByText("今日無建議");
+    // 切回視窗時試算查詢本身也會重抓，只比對建議恢復之後有沒有再送出試算。
+    const before = calls.length;
+    body = MATCHUP;
+    refocus();
+    expect(await dropSelect()).toHaveValue("");
+    expect(addSelect()).toHaveValue("");
+    expect(calls).toHaveLength(before);
+    focusManager.setFocused(undefined);
   });
 
   it("shows swap error inside the panel", async () => {

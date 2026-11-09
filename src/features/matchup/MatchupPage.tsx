@@ -39,6 +39,11 @@ export function MatchupPage() {
   const [swapDrop, setSwapDrop] = useState<string | null>(null);
   const [swapAdd, setSwapAdd] = useState<string | null>(null);
   const swapRef = useRef<HTMLElement>(null);
+  // 重新抓取後轉為今日無建議時，換人試算區塊會收起；清空選擇，建議恢復時才不會拿舊的人自動試算。
+  if (data?.unavailable_reason != null && (swapDrop !== null || swapAdd !== null)) {
+    setSwapDrop(null);
+    setSwapAdd(null);
+  }
 
   return (
     <div className="h-full space-y-6 overflow-y-auto p-4">
