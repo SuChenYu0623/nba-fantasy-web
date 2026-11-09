@@ -8,6 +8,7 @@
 - `docs/superpowers/specs/2026-10-03-teams-perspective-design.md`（隊伍視角、隊伍頁、每場排名）
 - `nba-fantasy-analysis` repo 的 `docs/superpowers/specs/2026-10-04-weekly-matchup-design.md`（每週對戰與先發；本 repo 實作 §6.2、§6.3）
 - `nba-fantasy-analysis` repo 的 `docs/superpowers/specs/2026-10-04-matchup-win-probability-design.md`（對戰頁改以本週勝率呈現；本 repo 實作 §5）
+- `nba-fantasy-analysis` repo 的 `docs/superpowers/specs/2026-10-26-swap-simulator-design.md`（對戰頁的換人試算；本 repo 實作 §7）
 - `nba-fantasy-analysis` repo 的 `docs/superpowers/specs/2026-11-09-yahoo-matchup-score-design.md`（當週真實比分、坐板凳建議與今日無建議；本 repo 實作 §5.5 的網頁部分）
 
 ## 安裝與啟動
