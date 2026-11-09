@@ -254,6 +254,22 @@ export const MATCHUP_UNDECIDED: Matchup = {
   pairs: [MATCHUP.pairs[1]],
 };
 
+// 抓不到 Yahoo 比分（yahoo score spec §5.5）：我和對手兩隊不出建議，勝率、分組、各類數量與勝率為 null；
+// 總覽只剩其他組。
+export const MATCHUP_UNAVAILABLE: Matchup = {
+  ...MATCHUP,
+  run: { ...MATCHUP.run, open_from: "2026-11-04" },
+  win_prob: null,
+  opponent_win_prob: null,
+  groups: null,
+  unavailable_reason: "Yahoo 對戰比分抓取失敗：需要人工登入",
+  categories: MATCHUP.categories.map((c) => ({ ...c, mine: { actual: null, projected: null },
+    opponent: { actual: null, projected: null }, win_prob: null, label: null })),
+  lineup: { ...MATCHUP.lineup, recommended_from: null },
+  streams: [],
+  pairs: [MATCHUP.pairs[1]],
+};
+
 // 換人試算：丟掉 Guard Guy，選項依 API 順序（delta 由高到低）。基準與選項的 11 類同 MATCHUP 的類別順序。
 // Free Agent 有傷況；Other Agent 換後勝率較低（delta 為負）。
 const SWAP_CATS = MATCHUP.categories.map((c) => c.category);

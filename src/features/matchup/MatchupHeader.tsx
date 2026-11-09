@@ -16,7 +16,8 @@ function Groups({ groups: g }: { groups: NonNullable<Matchup["groups"]> }) {
 }
 
 // 季後賽對手未定（opponent 為 null）時以一句話取代對手、本週勝率與三組類別數。
-// 有對手但 win_prob 為 null（分析端以新版重跑前的 run）時顯示「本週勝率 —」、不上色；三組類別數照常（有對手時 API 一定給 groups）。
+// 有對手但 win_prob 為 null（分析端以新版重跑前的 run）時顯示「本週勝率 —」、不上色；三組類別數照常。
+// 抓不到 Yahoo 比分（unavailable_reason 非 null）時，勝率的位置改成「今日無建議」，下一行為原因；API 此時不給 groups。
 export function MatchupHeader({ matchup: m }: { matchup: Matchup }) {
   const { run } = m;
   return (
@@ -32,10 +33,15 @@ export function MatchupHeader({ matchup: m }: { matchup: Matchup }) {
         <>
           <p className="flex items-baseline gap-3">
             <span className="font-semibold">{`對手 ${m.opponent}`}</span>
-            <span className={cn("text-4xl font-semibold tabular-nums", winTone(m.win_prob))}>
-              {`本週勝率 ${formatWinProb(m.win_prob)}`}
-            </span>
+            {m.unavailable_reason === null ? (
+              <span className={cn("text-4xl font-semibold tabular-nums", winTone(m.win_prob))}>
+                {`本週勝率 ${formatWinProb(m.win_prob)}`}
+              </span>
+            ) : (
+              <span className="text-4xl font-semibold">今日無建議</span>
+            )}
           </p>
+          {m.unavailable_reason !== null && <p className="text-sm">{m.unavailable_reason}</p>}
           {m.groups && <Groups groups={m.groups} />}
         </>
       )}

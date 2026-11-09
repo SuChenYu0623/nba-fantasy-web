@@ -4,7 +4,7 @@ import { delay } from "msw";
 import { http, HttpResponse } from "msw/http";
 import { describe, expect, it } from "vitest";
 import { formatWinChange, formatWinProb } from "./format";
-import { MATCHUP, MATCHUP_UNDECIDED, SWAPS, VALUATIONS } from "@/test/fixtures";
+import { MATCHUP, MATCHUP_UNAVAILABLE, MATCHUP_UNDECIDED, SWAPS, VALUATIONS } from "@/test/fixtures";
 import { renderAt } from "@/test/render";
 import { API, server } from "@/test/server";
 
@@ -170,6 +170,45 @@ describe("MatchupPage", () => {
     await user.selectOptions(select, "Chris");
     expect(await summary()).toBeInTheDocument();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("no advice today shows the reason instead of the win probability", async () => {
+    withMatchup(MATCHUP_UNAVAILABLE);
+    renderAt("/matchup");
+    const s = await summary();
+    expect(within(s).getByText("對手 Rival")).toBeInTheDocument();
+    expect(within(s).getByText("今日無建議")).toBeInTheDocument();
+    expect(within(s).getByText("Yahoo 對戰比分抓取失敗：需要人工登入")).toBeInTheDocument();
+    expect(within(s).queryByText(/本週勝率/)).toBeNull();
+    expect(within(s).queryByText(/^領先/)).toBeNull();
+  });
+
+  it("no advice today hides the advice sections", async () => {
+    const swaps: string[] = [];
+    server.use(http.get(`${API}/api/matchup/swaps`, ({ request }) => {
+      swaps.push(request.url);
+      return HttpResponse.json({ detail: "unexpected" }, { status: 500 });
+    }));
+    withMatchup(MATCHUP_UNAVAILABLE);
+    renderAt("/matchup");
+    expect(await screen.findByRole("heading", { name: "本週對戰總覽" })).toBeInTheDocument();
+    for (const title of ["類別", "每日先發", "Streaming 建議", "換人試算"]) {
+      expect(screen.queryByRole("heading", { name: title })).toBeNull();
+    }
+    expect(swaps).toEqual([]);
+  });
+
+  it("switching from a no-advice team to another team shows the sections again", async () => {
+    // 「IU 信徒」是隊伍選單 fixture 中、不在這組對戰的隊。
+    const other = { ...MATCHUP, run: { ...MATCHUP.run, team: "IU 信徒" }, opponent: "Bench Mob" };
+    server.use(http.get(`${API}/api/matchup`, ({ request }) =>
+      HttpResponse.json(teamParam(request) === "IU 信徒" ? other : MATCHUP_UNAVAILABLE)));
+    const user = userEvent.setup();
+    renderAt("/matchup");
+    await screen.findByText("今日無建議");
+    await user.selectOptions(await screen.findByRole("combobox", { name: "隊伍" }), "IU 信徒");
+    expect(await screen.findByRole("heading", { name: "每日先發" })).toBeInTheDocument();
+    expect(screen.queryByText("今日無建議")).toBeNull();
   });
 
   it("lists 11 categories with amounts, win rates and labels", async () => {

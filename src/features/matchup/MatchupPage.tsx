@@ -62,42 +62,47 @@ export function MatchupPage() {
       ) : (
         <>
           <MatchupHeader matchup={data} />
-          <Section title="類別">
-            <CategoryTable rows={data.categories} />
-          </Section>
-          <Section title="每日先發">
-            <LineupTable lineup={data.lineup} onSelect={onSelect} />
-          </Section>
-          <Section title="Streaming 建議">
-            <StreamTable
-              rows={data.streams}
-              onSelect={onSelect}
-              onTry={data.opponent === null ? undefined : (drop, add) => {
-                // 丟的人不在可選名單（例如已進 IL）時不動試算區塊，免得選單停在不存在的值。
-                if (!data.lineup.players.some((p) => !p.on_il && p.player.player_id === drop)) return;
-                setSwapDrop(drop);
-                setSwapAdd(add);
-                swapRef.current?.scrollIntoView({ behavior: "smooth" });
-              }}
-            />
-            {/* 本週已用次數無從得知（spec §4.4），只提示上限。 */}
-            <p className="text-xs text-muted-foreground">每週簽約上限 5 次</p>
-          </Section>
-          {/* 對手未定時 API 一定回 404，不顯示。 */}
-          {data.opponent !== null && (
-            <Section title="換人試算" sectionRef={swapRef}>
-              <SwapPanel
-                team={data.run.team}
-                players={data.lineup.players}
-                drop={swapDrop}
-                add={swapAdd}
-                onDropChange={(drop) => {
-                  setSwapDrop(drop);
-                  setSwapAdd(null);
-                }}
-                onAddChange={setSwapAdd}
-              />
-            </Section>
+          {/* 抓不到 Yahoo 比分的日子不出任何建議（yahoo score spec §5.5），只留摘要與總覽。 */}
+          {data.unavailable_reason === null && (
+            <>
+              <Section title="類別">
+                <CategoryTable rows={data.categories} />
+              </Section>
+              <Section title="每日先發">
+                <LineupTable lineup={data.lineup} onSelect={onSelect} />
+              </Section>
+              <Section title="Streaming 建議">
+                <StreamTable
+                  rows={data.streams}
+                  onSelect={onSelect}
+                  onTry={data.opponent === null ? undefined : (drop, add) => {
+                    // 丟的人不在可選名單（例如已進 IL）時不動試算區塊，免得選單停在不存在的值。
+                    if (!data.lineup.players.some((p) => !p.on_il && p.player.player_id === drop)) return;
+                    setSwapDrop(drop);
+                    setSwapAdd(add);
+                    swapRef.current?.scrollIntoView({ behavior: "smooth" });
+                  }}
+                />
+                {/* 本週已用次數無從得知（spec §4.4），只提示上限。 */}
+                <p className="text-xs text-muted-foreground">每週簽約上限 5 次</p>
+              </Section>
+              {/* 對手未定時 API 一定回 404，不顯示。 */}
+              {data.opponent !== null && (
+                <Section title="換人試算" sectionRef={swapRef}>
+                  <SwapPanel
+                    team={data.run.team}
+                    players={data.lineup.players}
+                    drop={swapDrop}
+                    add={swapAdd}
+                    onDropChange={(drop) => {
+                      setSwapDrop(drop);
+                      setSwapAdd(null);
+                    }}
+                    onAddChange={setSwapAdd}
+                  />
+                </Section>
+              )}
+            </>
           )}
           <Section title="本週對戰總覽">
             <PairsTable pairs={data.pairs} />
