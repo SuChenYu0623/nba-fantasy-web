@@ -285,6 +285,10 @@ export interface components {
             slots: {
                 [key: string]: string;
             };
+            /** Bench Gain */
+            bench_gain: {
+                [key: string]: number;
+            };
         };
         /** Matchup */
         Matchup: {
@@ -295,6 +299,8 @@ export interface components {
             win_prob: number | null;
             /** Opponent Win Prob */
             opponent_win_prob: number | null;
+            /** Unavailable Reason */
+            unavailable_reason: string | null;
             groups: components["schemas"]["MatchupGroups"] | null;
             /** Categories */
             categories: components["schemas"]["MatchupCategory"][];
@@ -374,6 +380,8 @@ export interface components {
              * Format: date
              */
             as_of: string;
+            /** Open From */
+            open_from: string | null;
             /** Source */
             source: string;
             /** My Team */

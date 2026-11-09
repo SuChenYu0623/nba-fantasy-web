@@ -215,6 +215,16 @@ describe("MatchupPage", () => {
     expect(rowTexts(table, 3)).toEqual(["Hurt GuyLAL", "SG", "", "", "", "", "", "", ""]);
   });
 
+  it("a bench suggestion shows 建議坐板凳 with the win change under 板凳", async () => {
+    const [guard, ...rest] = MATCHUP.lineup.players;
+    withMatchup({ ...MATCHUP, lineup: { ...MATCHUP.lineup,
+      players: [{ ...guard, bench_gain: { "2026-11-07": 0.014 } }, ...rest] } });
+    renderAt("/matchup");
+    const table = await screen.findByRole("table", { name: "每日先發" });
+    expect(rowTexts(table, 1)[7]).toBe("板凳建議坐板凳 +1.4%");
+    expect(within(table).getByText("建議坐板凳 +1.4%")).toHaveClass("text-green-600");
+  });
+
   it("dims the days before recommended_from", async () => {
     renderAt("/matchup");
     const table = await screen.findByRole("table", { name: "每日先發" });

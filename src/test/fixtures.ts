@@ -194,12 +194,13 @@ const cat = (category: string, mine: Side, opponent: Side, win_prob: number, lab
 export const MATCHUP: Matchup = {
   run: {
     season: 2027, week: 3, week_start: "2026-11-02", week_end: "2026-11-08",
-    run_at: "2026-11-04T01:05:00Z", as_of: "2026-11-04", source: "B 季中快照 2026-11-04",
+    run_at: "2026-11-04T01:05:00Z", as_of: "2026-11-04", open_from: "2026-11-05", source: "B 季中快照 2026-11-04",
     my_team: "Chris", team: "Chris", variance_scale: 1.2, rosters_dirty: false,
   },
   opponent: "Rival",
   win_prob: 0.57,
   opponent_win_prob: 0.43,
+  unavailable_reason: null,
   groups: { leading: 5, tossup: 4, trailing: 2 },
   categories: [
     cat("fg_pct", [0.478, 0.481], [0.452, 0.46], 0.71, "領先"),
@@ -219,10 +220,10 @@ export const MATCHUP: Matchup = {
     // 依名單順序；hurt 在 IL，本週沒有任何先發列。
     players: [
       { player: ref("guard", "Guard Guy", "BOS"), yahoo_positions: "PG,SG", on_il: false,
-        slots: { "2026-11-02": "PG", "2026-11-04": "PG", "2026-11-05": "G", "2026-11-07": "BN" } },
+        slots: { "2026-11-02": "PG", "2026-11-04": "PG", "2026-11-05": "G", "2026-11-07": "BN" }, bench_gain: {} },
       { player: ref("jok", "Nikola Jokić", "DEN"), yahoo_positions: "C", on_il: false,
-        slots: { "2026-11-02": "C", "2026-11-03": "C", "2026-11-05": "C", "2026-11-06": "Util" } },
-      { player: ref("hurt", "Hurt Guy", "LAL"), yahoo_positions: "SG", on_il: true, slots: {} },
+        slots: { "2026-11-02": "C", "2026-11-03": "C", "2026-11-05": "C", "2026-11-06": "Util" }, bench_gain: {} },
+      { player: ref("hurt", "Hurt Guy", "LAL"), yahoo_positions: "SG", on_il: true, slots: {}, bench_gain: {} },
     ],
     recommended_from: "2026-11-05",
   },
